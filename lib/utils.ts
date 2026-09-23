@@ -49,3 +49,9 @@ export const formatShortDate = (date: Date) => {
   const day = date.getUTCDate();
   return `${MONTHS_SHORT[month]} ${day}, ${year}`;
 };
+
+export const timerPath = (date: Date, label?: string) => {
+  const d = date.toISOString().slice(0, 10);
+  const path = `/?d=${d}&utc=${formatUTCTime(date)}`;
+  return label ? `${path}&l=${encodeURIComponent(label)}` : path;
+};
