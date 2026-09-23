@@ -11,26 +11,30 @@ interface Props {
   label: string;
 }
 
+// Repeated params (e.g. ?utc=10:00&utc=11:00) arrive as arrays
+const first = (value?: string | string[]) =>
+  Array.isArray(value) ? value[0] : value;
+
 export const getServerSideProps: GetServerSideProps<Props> = async (
   context
 ) => {
-  const { d, utc, l } = context.query;
+  const d = first(context.query.d);
+  const utc = first(context.query.utc);
+  const l = first(context.query.l);
   let date = new Date();
 
   if (d) {
-    const timestamp = Date.parse(d as string);
+    const timestamp = Date.parse(d);
     if (isNaN(timestamp) == false) {
       date = new Date(timestamp);
     }
   }
 
   if (utc) {
-    const time = utc as string;
-    const [hours, minutes] = time.split(":").map((n) => parseInt(n, 10));
+    const [hours, minutes] = utc.split(":").map((n) => parseInt(n, 10));
     if (!isNaN(hours) && !isNaN(minutes)) {
       if (hours >= 0 && hours < 24 && minutes >= 0 && minutes < 60) {
-        date.setUTCHours(hours);
-        date.setUTCMinutes(minutes);
+        date.setUTCHours(hours, minutes, 0, 0);
       }
     }
   }
