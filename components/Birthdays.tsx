@@ -1,5 +1,6 @@
 import { formatShortDate } from "@/lib/utils";
 import Link from "next/link";
+import { Fragment } from "react";
 
 interface Props {
   people: {
@@ -15,14 +16,13 @@ const Birthdays = ({ people }: Props) => {
       <div className="text-end text-gray-500 mb-2">Name</div>
       <div className="text-center text-gray-500">Date</div>
       <div className="text-gray-500">UTC</div>
-      {people
-        .sort((a, b) => (new Date(`${a.date}T${a.utc}`).getTime() - new Date(`${b.date}T${b.utc}`).getTime()))
+      {[...people]
+        .sort((a, b) => (new Date(`${a.date}T${a.utc}Z`).getTime() - new Date(`${b.date}T${b.utc}Z`).getTime()))
         .map((d) => (
-          <>
+          <Fragment key={`${d.name}-${d.date}-${d.utc}`}>
             <Link
               className="text-end text-blue-500"
-              href={`/?d=${d.date}&utc=${d.utc}&l=${d.name}`}
-              key={`${d.name}-${d.date}-${d.utc}`}
+              href={`/?d=${d.date}&utc=${d.utc}&l=${encodeURIComponent(d.name)}`}
             >
               {d.name}
             </Link>
@@ -31,7 +31,7 @@ const Birthdays = ({ people }: Props) => {
               {formatShortDate(new Date(d.date))}
             </div>
             <div>{d.utc}</div>
-          </>
+          </Fragment>
         ))}
     </div>
   );
