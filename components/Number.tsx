@@ -9,7 +9,8 @@ const Number = ({ n, label, d }: Props) => {
   const dec = Math.abs(n) - int;
 
   const integer = int.toLocaleString();
-  const decimal = dec.toFixed(d).slice(1);
+  // Truncate, don't round: .999 must not show as .00 before the integer ticks
+  const decimal = `.${Math.floor(dec * 10 ** d).toString().padStart(d, "0")}`;
   const opacity = int > 0 ? 1 : dec * 0.8 + 0.2;
 
   return (
