@@ -1,5 +1,6 @@
 import Counter from "@/components/Counter";
 import Layout from "@/components/Layout";
+import ShareButtons from "@/components/ShareButtons";
 import { GetServerSideProps } from "next";
 import { Noto_Sans } from "next/font/google";
 import { useEffect, useState } from "react";
@@ -57,6 +58,7 @@ export default function Home({ date, label }: Props) {
     <Layout>
       <header className="pt-4">
         <h1 className="text-center text-3xl">{label || "Time Flies"}</h1>
+        <ShareButtons date={date} label={label} />
       </header>
       <Counter date={date} now={time} />
     </Layout>
