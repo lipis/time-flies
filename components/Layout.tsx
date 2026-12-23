@@ -31,11 +31,12 @@ const Layout = ({ children, direction = "since" }: Props) => {
       </main>
 
       <footer className="mx-auto w-full max-w-3xl px-5 pb-6 text-sm text-muted">
-        Made with ❤️ by Less is More.{" "}
-        <a
-          className="text-button"
-          href="https://github.com/lipis/time-flies"
-        >
+        Made by{" "}
+        <a className="text-button" href="https://lipis.dev">
+          Lipis
+        </a>
+        .{" "}
+        <a className="text-button" href="https://github.com/lipis/time-flies">
           Source code
         </a>
       </footer>
