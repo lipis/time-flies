@@ -1,33 +1,64 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
 
 :root {
-  --foreground-rgb: 0, 0, 0;
-  --background-start-rgb: 214, 219, 220;
-  --background-end-rgb: 255, 255, 255;
+  color-scheme: light dark;
+  --paper: #edf2f6;
+  --ink: #13212e;
+  --muted: #52657a;
+  --line: #c9d5df;
+  --field: #ffffff;
+  --since: #b83c14;
+  --until: #0a688c;
+  --accent: var(--since);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --foreground-rgb: 255, 255, 255;
-    --background-start-rgb: 0, 0, 0;
-    --background-end-rgb: 0, 0, 0;
+    --paper: #0b131b;
+    --ink: #e8eff5;
+    --muted: #8fa2b4;
+    --line: #22313f;
+    --field: #131e29;
+    --since: #ff8a5c;
+    --until: #5fc9ea;
   }
 }
 
-body {
-  color: rgb(var(--foreground-rgb));
-  background: linear-gradient(
-      to bottom,
-      transparent,
-      rgb(var(--background-end-rgb))
-    )
-    rgb(var(--background-start-rgb));
+/* Warm when time has passed, cool when it is still to come */
+[data-direction="until"] {
+  --accent: var(--until);
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field: var(--field);
+  --color-accent: var(--accent);
+  --font-sans: var(--font-commissioner), system-ui, sans-serif;
+}
+
+body {
+  color: var(--ink);
+  background: var(--paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+@layer components {
+  .field {
+    @apply mt-1 block h-11 w-full min-w-0 appearance-none rounded-md border border-line bg-field px-3 text-base text-ink;
+  }
+
+  .button {
+    @apply h-11 cursor-pointer rounded-md bg-ink px-5 font-semibold text-paper transition-opacity hover:opacity-85;
+  }
+
+  .text-button {
+    @apply cursor-pointer py-1 text-muted underline decoration-line decoration-2 underline-offset-4 transition-colors hover:text-ink hover:decoration-accent;
   }
 }

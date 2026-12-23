@@ -15,37 +15,27 @@ const MONTHS = [
 
 const MONTHS_SHORT = MONTHS.map((month) => month.slice(0, 3));
 
-export const leadingZero = (n: number) => {
-  return n < 10 ? `0${n}` : n;
-};
+const leadingZero = (n: number) => String(n).padStart(2, "0");
 
-export const formatUTCDate = (date: Date) => {
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth();
-  const day = date.getUTCDate();
-  return `${MONTHS[month]} ${day}, ${year}`;
-};
+export const formatUTCDate = (date: Date) =>
+  `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
 
-export const formatLocalDate = (date: Date) => {
-  const year = date.getFullYear();
-  const month = date.getMonth();
-  const day = date.getDate();
-  return `${MONTHS[month]} ${day}, ${year}`;
-};
+export const formatLocalDate = (date: Date) =>
+  `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 
-export const formatUTCTime = (date: Date) => {
-  return `${leadingZero(date.getUTCHours())}:${leadingZero(
-    date.getUTCMinutes()
-  )}`;
-};
+export const formatUTCTime = (date: Date) =>
+  `${leadingZero(date.getUTCHours())}:${leadingZero(date.getUTCMinutes())}`;
 
-export const formatLocalTime = (date: Date) => {
-  return `${leadingZero(date.getHours())}:${leadingZero(date.getMinutes())}`;
-};
+export const formatLocalTime = (date: Date) =>
+  `${leadingZero(date.getHours())}:${leadingZero(date.getMinutes())}`;
 
-export const formatShortDate = (date: Date) => {
-  const year = date.getUTCFullYear();
-  const month = date.getUTCMonth();
-  const day = date.getUTCDate();
-  return `${MONTHS_SHORT[month]} ${day}, ${year}`;
-};
+export const formatShortDate = (date: Date) =>
+  `${MONTHS_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+
+// The value a date input expects, in the visitor's time zone
+export const localDateValue = (date: Date) =>
+  [
+    String(date.getFullYear()).padStart(4, "0"),
+    leadingZero(date.getMonth() + 1),
+    leadingZero(date.getDate()),
+  ].join("-");
