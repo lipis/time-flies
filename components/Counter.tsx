@@ -18,7 +18,7 @@ const Counter = ({ date, now }: Props) => {
   const hours = minutes / 60;
   const days = hours / 24;
   const weeks = days / 7;
-  const months = days / 30;
+  const months = days / (365.25 / 12);
   const years = days / 365.25;
 
   return (
