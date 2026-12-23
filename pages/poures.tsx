@@ -1,5 +1,6 @@
 import Birthdays from "@/components/Birthdays";
 import Layout from "@/components/Layout";
+import Head from "next/head";
 
 const poures = [
   { name: "bakis", date: "1982-09-20", utc: "08:15" },
@@ -40,22 +41,28 @@ const kids = [
 export default function Poures() {
   return (
     <Layout>
-      <h1 className="text-center text-3xl text-gray-300 mt-6">Poures Clan</h1>
+      <Head>
+        <title>Poures Clan · Time Flies</title>
+      </Head>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+        Poures Clan
+      </h1>
+      <p className="mt-3 text-muted">
+        Click on a name to see it in your local time, or{" "}
+        <a
+          className="text-button"
+          href="https://github.com/lipis/time-flies/blob/main/pages/poures.tsx"
+        >
+          edit the list on GitHub
+        </a>
+        .
+      </p>
       <Birthdays people={poures} />
 
-      <h1 className="text-center text-3xl text-gray-300 mt-8">Kids</h1>
+      <h2 className="mt-14 text-2xl font-bold tracking-tight sm:text-3xl">
+        Kids
+      </h2>
       <Birthdays people={kids} />
-
-      <hr className="border-gray-600 mt-6" />
-
-      <p className="text-gray-600 text-center mt-6">
-        Click on the name to see it in your local time.
-      </p>
-      <p className="text-center text-gray-400 mt-4">
-        <a href="https://github.com/lipis/time-flies/blob/main/pages/poures.tsx">
-          Edit on GitHub
-        </a>
-      </p>
     </Layout>
   );
 }

@@ -1,4 +1,4 @@
-import { timerPath } from "@/lib/utils";
+import { timerPath } from "@/lib/timer";
 import { GetServerSideProps } from "next";
 
 export const getServerSideProps: GetServerSideProps = async () => {

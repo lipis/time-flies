@@ -1,6 +1,4 @@
-import LocalTime from "./LocalTime";
-import Number from "./Number";
-import UTCTime from "./UTCTime";
+import { UNITS } from "@/lib/timer";
 
 interface Props {
   date: Date;
@@ -8,35 +6,46 @@ interface Props {
 }
 
 const Counter = ({ date, now }: Props) => {
-  const start = date.getTime();
-  const nowMS = now.getTime();
-
-  const diff = nowMS - start;
-
-  const seconds = diff / 1000;
-  const minutes = seconds / 60;
-  const hours = minutes / 60;
-  const days = hours / 24;
-  const weeks = days / 7;
-  const months = days / (365.25 / 12);
-  const years = days / 365.25;
+  const diff = Math.abs(now.getTime() - date.getTime());
 
   return (
-    <div className="mt-4">
-      <div className="text-center">
-        <LocalTime date={date} />
-        <UTCTime date={date} />
-      </div>
-      <hr className="border border-gray-700" />
+    <dl className="mt-8 text-[clamp(1.35rem,7vw,3.25rem)]">
+      {UNITS.map(({ label, ms, decimals }) => {
+        const value = diff / ms;
+        const integer = Math.floor(value);
+        const fraction = value - integer;
+        // Truncate, don't round: .999 must not show as .00 before the integer ticks
+        const decimal = Math.floor(fraction * 10 ** decimals)
+          .toString()
+          .padStart(decimals, "0");
 
-      <Number n={seconds} d={2} label="seconds" />
-      <Number n={minutes} d={3} label="minutes" />
-      <Number n={hours} d={4} label="hours" />
-      <Number n={days} d={5} label="days" />
-      <Number n={weeks} d={6} label="weeks" />
-      <Number n={months} d={7} label="months" />
-      <Number n={years} d={8} label="years" />
-    </div>
+        return (
+          <div
+            key={label}
+            className="relative flex items-baseline border-b border-line py-[0.16em] leading-tight"
+          >
+            <dt className="text-sm text-muted sm:text-base">{label}</dt>
+            <dd
+              className="flex grow items-baseline tabular-nums"
+              style={{ opacity: integer > 0 ? 1 : 0.45 + fraction * 0.55 }}
+            >
+              <span className="grow text-right font-medium tracking-tight">
+                {integer.toLocaleString("en-US")}
+              </span>
+              <span className="w-[3.2em] text-muted">
+                <span className="text-[0.58em]">.{decimal}</span>
+              </span>
+            </dd>
+            {/* How far along the current second, minute, hour... is */}
+            <div
+              className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-accent"
+              style={{ transform: `scaleX(${fraction})` }}
+              aria-hidden="true"
+            />
+          </div>
+        );
+      })}
+    </dl>
   );
 };
 

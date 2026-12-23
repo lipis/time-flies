@@ -1,24 +1,24 @@
 import { Head, Html, Main, NextScript } from "next/document";
-import Script from "next/script";
 
 export default function Document() {
   return (
     <Html lang="en">
       <Head>
-        <Script
-          src="https://www.googletagmanager.com/gtag/js?id=G-ZYFDDTTYQF"
-          strategy="afterInteractive"
+        <link rel="icon" href="/favicon.ico" sizes="32x32" />
+        <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <meta
+          name="theme-color"
+          content="#edf2f6"
+          media="(prefers-color-scheme: light)"
         />
-        <Script id="google-analytics" strategy="afterInteractive">
-          {`
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){dataLayer.push(arguments);}
-            gtag('js', new Date());
-            gtag('config', 'G-ZYFDDTTYQF');
-          `}
-        </Script>
+        <meta
+          name="theme-color"
+          content="#0b131b"
+          media="(prefers-color-scheme: dark)"
+        />
       </Head>
-      <body className="min-h-screen">
+      <body>
         <Main />
         <NextScript />
       </body>

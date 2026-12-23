@@ -1,4 +1,5 @@
-import { timerPath } from "@/lib/utils";
+import { timerPath } from "@/lib/timer";
+import { useHydrated } from "@/lib/useHydrated";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -7,14 +8,10 @@ interface Props {
 }
 
 const ShareButtons = ({ date, label }: Props) => {
-  const [canShare, setCanShare] = useState(false);
+  // navigator only exists in the browser
+  const canShare = useHydrated() && "share" in navigator;
   const [copied, setCopied] = useState(false);
   const [showLink, setShowLink] = useState(false);
-
-  // navigator only exists in the browser, so check for it after mount
-  useEffect(() => {
-    setCanShare("share" in navigator);
-  }, []);
 
   useEffect(() => {
     if (!copied) return;
@@ -44,19 +41,17 @@ const ShareButtons = ({ date, label }: Props) => {
 
   return (
     <>
-      <div className="flex justify-center gap-4 mt-1 text-sm text-gray-500">
-        <button className="hover:text-blue-500" onClick={copy} aria-live="polite">
-          {copied ? "Copied!" : "Copy link"}
+      <button className="text-button" onClick={copy} aria-live="polite">
+        {copied ? "Copied!" : "Copy link"}
+      </button>
+      {canShare && (
+        <button className="text-button" onClick={share}>
+          Share
         </button>
-        {canShare && (
-          <button className="hover:text-blue-500" onClick={share}>
-            Share
-          </button>
-        )}
-      </div>
+      )}
       {showLink && (
         <input
-          className="block w-11/12 max-w-sm m-auto mt-2 px-2 py-1 text-center text-sm bg-transparent border border-gray-700 rounded"
+          className="field basis-full"
           aria-label="Link to this timer"
           value={url()}
           onFocus={(e) => e.target.select()}

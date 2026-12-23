@@ -2,9 +2,9 @@
 
 > Use it for birthdays, anniversaries, deadlines, or any other important date in your life.
 
-### [time-flies.lipis.dev](htps://time-flies.lipis.dev)
+### [time-flies.lipis.dev](https://time-flies.lipis.dev)
 
-A nice countdown (or coundup) timer that shows everything in
+A nice countdown (or count up) timer that shows everything in
 
 - seconds
 - minutes
@@ -13,6 +13,8 @@ A nice countdown (or coundup) timer that shows everything in
 - weeks
 - months
 - years
+
+Pick a date on the home page, or build the link yourself. Every timer is just a URL, so it can be bookmarked and shared. Timers that count up also list the next round numbers, like 17,000 days or 2,400 weeks.
 
 ## Usage
 
@@ -24,8 +26,8 @@ A nice countdown (or coundup) timer that shows everything in
 
 ### Examples:
 
-- [time-flies.lipis.dev/?d=1982-07-08&utc=12:00&l=Lipis's Life](https://time-flies.lipis.dev/?d=1982-07-08&utc=12:00&l=Lipis%27%20Life)
-- [time-flies.lipis.dev/?d=2025-01-01](https://time-flies.lipis.dev/?d=2025-01-01)
+- [time-flies.lipis.dev/?d=1982-07-08&utc=12:00&l=Lipis's Life](https://time-flies.lipis.dev/?d=1982-07-08&utc=12:00&l=Lipis%27s%20Life)
+- [time-flies.lipis.dev/?d=2030-01-01](https://time-flies.lipis.dev/?d=2030-01-01)
 - [time-flies.lipis.dev/?d=2024-01-01](https://time-flies.lipis.dev/?d=2024-01-01)
 - [time-flies.lipis.dev/?d=2024-07-07&utc=09:00&l=Armenistis](https://time-flies.lipis.dev/?d=2024-07-07&utc=09:00&l=Armenistis)
 - [time-flies.lipis.dev/?d=2021-02-18&utc=20:55&l=Perseverance](https://time-flies.lipis.dev/?d=2021-02-18&utc=20:55&l=Perseverance)
@@ -46,4 +48,11 @@ yarn
 
 ```bash
 yarn dev
+```
+
+## Checking and building
+
+```bash
+yarn lint
+yarn build
 ```

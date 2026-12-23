@@ -1,7 +1,8 @@
 import Birthdays from "@/components/Birthdays";
 import Layout from "@/components/Layout";
+import Head from "next/head";
 
-const poures = [
+const family = [
   { name: "Georgy", date: "1984-02-17", utc: "10:00" },
   { name: "Γιώργος", date: "1977-06-21", utc: "10:00" },
   { name: "Δημήτρης", date: "2016-12-14", utc: "13:00" },
@@ -12,17 +13,17 @@ const poures = [
   { name: "Φετούλης", date: "1954-09-18", utc: "10:00" },
 ];
 
-export default function Poures() {
+export default function Family() {
   return (
     <Layout>
-      <h1 className="text-center text-3xl text-gray-300 mt-6">Family</h1>
-      <Birthdays people={poures} />
-
-      <hr className="border-gray-600 mt-6" />
-
-      <p className="text-gray-600 text-center mt-6">
+      <Head>
+        <title>Family · Time Flies</title>
+      </Head>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Family</h1>
+      <p className="mt-3 text-muted">
         Πατήστε πάνω στο όνομα για να το δείτε στην τοπική σας ώρα.
       </p>
+      <Birthdays people={family} />
     </Layout>
   );
 }
