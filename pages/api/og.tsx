@@ -1,22 +1,19 @@
-import { describeTimer, parseTimer, UNITS } from "@/lib/timer";
+import { MARK_PATH } from "@/components/Mark";
+import { describeTimer, parseTimer } from "@/lib/timer";
 import type { NextApiRequest, NextApiResponse } from "next";
 import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const WIDTH = 1200;
-const HEIGHT = 630;
-const PADDING = 72;
-const LABEL_WIDTH = 120;
-const BAR_WIDTH = WIDTH - 2 * PADDING - LABEL_WIDTH;
-
+// These files come from @fontsource/google-sans, without their GSUB table: the
+// image library fails on it, and only ligatures and digit styles are lost
 const loadFont = async (subset: "latin" | "greek", weight: 400 | 600) => ({
-  name: `Commissioner ${subset}`,
+  name: `Google Sans ${subset}`,
   data: await readFile(
     join(
       process.cwd(),
       "assets/fonts",
-      `commissioner-${subset}-${weight}-normal.woff`
+      `google-sans-${subset}-${weight}-normal.woff`
     )
   ),
   weight,
@@ -39,9 +36,6 @@ export default async function handler(
   const { date, label, isSet } = parseTimer(req.query, now);
   const accent = date > now ? "#5fc9ea" : "#ff8a5c";
   const title = label || (isSet ? "Time flies" : "Time flies. Watch it go.");
-  // With no timer to show, fill the bars from a date that shows them off
-  const from = isSet ? date : new Date("1982-07-08T10:00Z");
-  const elapsed = Math.abs(now.getTime() - from.getTime());
 
   const image = new ImageResponse(
     (
@@ -51,17 +45,17 @@ export default async function handler(
           height: "100%",
           display: "flex",
           flexDirection: "column",
-          padding: `64px ${PADDING}px`,
+          padding: "72px 80px",
           color: "#e8eff5",
           background: "#0b131b",
-          fontFamily: "Commissioner latin, Commissioner greek",
+          fontFamily: "Google Sans latin, Google Sans greek",
         }}
       >
         <div
           style={{
             display: "block",
             lineClamp: 2,
-            fontSize: title.length > 24 ? 76 : 104,
+            fontSize: title.length > 20 ? 84 : 120,
             fontWeight: 600,
             lineHeight: 1.1,
             letterSpacing: "-0.02em",
@@ -69,46 +63,35 @@ export default async function handler(
         >
           {title}
         </div>
-        <div style={{ marginTop: 20, fontSize: 40, color: accent }}>
+        <div style={{ marginTop: 24, fontSize: 52, color: accent }}>
           {isSet ? describeTimer(date, now) : "Count from any date, or to it"}
         </div>
         <div
           style={{
             display: "flex",
-            flexDirection: "column",
+            alignItems: "center",
             marginTop: "auto",
+            fontSize: 36,
           }}
         >
-          {UNITS.map(({ label: unit, ms }) => (
-            <div
-              key={unit}
-              style={{ display: "flex", height: 26, alignItems: "center" }}
-            >
-              <div style={{ width: LABEL_WIDTH, fontSize: 20, color: "#8fa2b4" }}>
-                {unit}
-              </div>
-              <div
-                style={{
-                  display: "flex",
-                  width: BAR_WIDTH,
-                  height: 4,
-                  background: "#22313f",
-                }}
-              >
-                <div
-                  style={{
-                    width: ((elapsed / ms) % 1) * BAR_WIDTH,
-                    height: 4,
-                    background: accent,
-                  }}
-                />
-              </div>
-            </div>
-          ))}
+          <svg
+            width="48"
+            height="48"
+            viewBox="0 0 32 32"
+            fill="none"
+            stroke={accent}
+            strokeWidth="3"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            style={{ marginRight: 18 }}
+          >
+            <path d={MARK_PATH} />
+          </svg>
+          time-flies.lipis.dev
         </div>
       </div>
     ),
-    { width: WIDTH, height: HEIGHT, fonts: await fonts }
+    { width: 1200, height: 630, fonts: await fonts }
   );
 
   res.setHeader("Content-Type", "image/png");

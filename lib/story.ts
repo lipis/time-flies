@@ -1,0 +1,242 @@
+import { MARK_PATH } from "@/components/Mark";
+import { UNITS } from "./timer";
+import { formatLocalDate, formatLocalTime } from "./utils";
+
+export const STORY_WIDTH = 1080;
+export const STORY_HEIGHT = 1920;
+
+// Instagram covers the top and bottom of a story with its own controls
+const SAFE_TOP = 250;
+const SAFE_BOTTOM = 1580;
+const MARGIN = 84;
+const TEXT_WIDTH = STORY_WIDTH - 2 * MARGIN;
+
+const PAPER = "#0b131b";
+const INK = "#e8eff5";
+const MUTED = "#8fa2b4";
+
+// From seconds to years: a sunset when time has passed, a cold morning when it
+// is still to come
+const COLORS = {
+  since: ["#ffd48a", "#ffbb78", "#ffa268", "#ff8a5c", "#fa7468", "#f0607a", "#e5558f"],
+  until: ["#b4f3df", "#8fe4e6", "#74d6ea", "#5fc9ea", "#62b4f1", "#6fa2f7", "#8593fd"],
+};
+const ACCENT = { since: "#ff8a5c", until: "#5fc9ea" };
+
+export interface Story {
+  date: Date;
+  label: string;
+  moment: Date;
+  // One of the units, for a big number, or ALL_UNITS to show them all alike
+  unit: string;
+}
+
+export const ALL_UNITS = "all";
+
+const wrap = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxLines: number
+) => {
+  const fits = (line: string) => ctx.measureText(line).width <= TEXT_WIDTH;
+  const shorten = (line: string) => {
+    if (fits(line)) return line;
+    const letters = Array.from(line);
+    while (letters.length > 1 && !fits(`${letters.join("")}…`)) letters.pop();
+    return `${letters.join("").trimEnd()}…`;
+  };
+
+  const lines: string[] = [];
+  let line = "";
+  for (const word of text.split(/\s+/)) {
+    const longer = line ? `${line} ${word}` : word;
+    if (!line || fits(longer) || lines.length === maxLines - 1) {
+      line = longer;
+    } else {
+      lines.push(line);
+      line = word;
+    }
+  }
+  return [...lines, line].map(shorten);
+};
+
+// Canvas has no "tabular-nums", so give every digit the width of the widest one.
+// Returns the width; only measures when there is no position to draw at.
+const drawDigits = (
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  position?: { x: number; y: number }
+) => {
+  const measure = (character: string) => ctx.measureText(character).width;
+  const digitWidth = Math.max(...Array.from("0123456789", measure));
+  // A bit closer together, like "tracking-tight" on the page
+  const tracking = digitWidth * 0.08;
+
+  let width = 0;
+  for (const character of text) {
+    const own = measure(character);
+    const cell = /\d/.test(character) ? digitWidth : own;
+    if (position) {
+      const x = position.x + width + (cell - own) / 2;
+      ctx.fillText(character, x, position.y);
+    }
+    width += cell - tracking;
+  }
+  return width;
+};
+
+export const drawStory = (
+  ctx: CanvasRenderingContext2D,
+  fontFamily: string,
+  { date, label, moment, unit }: Story
+) => {
+  const direction = date > moment ? "until" : "since";
+  const accent = ACCENT[direction];
+  const diff = Math.abs(moment.getTime() - date.getTime());
+  const main = UNITS.find((u) => u.label === unit);
+  const font = (weight: number, size: number) => {
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
+  };
+
+  ctx.textBaseline = "alphabetic";
+  ctx.textAlign = "left";
+
+  ctx.fillStyle = PAPER;
+  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+  const middle = STORY_WIDTH / 2;
+  const glow = ctx.createRadialGradient(middle, 1180, 0, middle, 1180, 1150);
+  glow.addColorStop(0, `${accent}4d`);
+  glow.addColorStop(0.5, `${accent}1a`);
+  glow.addColorStop(1, `${accent}00`);
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+
+  let y = SAFE_TOP + 34;
+  ctx.save();
+  ctx.translate(MARGIN - 3, y - 35);
+  ctx.scale(1.5, 1.5);
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 3;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(new Path2D(MARK_PATH));
+  ctx.restore();
+  ctx.fillStyle = INK;
+  font(600, 36);
+  ctx.fillText("time-flies.lipis.dev", MARGIN + 62, y);
+
+  let titleSize = 84;
+  font(700, titleSize);
+  let title = wrap(ctx, label || "Time flies", 2);
+  if (title.some((line) => line.endsWith("…"))) {
+    titleSize = 62;
+    font(700, titleSize);
+    title = wrap(ctx, label, 2);
+  }
+  y += 120;
+  title.forEach((line, i) => {
+    if (i > 0) y += titleSize * 1.1;
+    ctx.fillText(line, MARGIN, y);
+  });
+
+  if (main) {
+    const count = Math.floor(diff / main.ms);
+    const number = count.toLocaleString("en-US");
+    font(700, 100);
+    const size = Math.min(
+      300,
+      (TEXT_WIDTH / ctx.measureText(number).width) * 100
+    );
+    y += 50 + size * 0.74;
+    ctx.fillStyle = accent;
+    font(700, size);
+    // Large digits have some space on their left, so pull them to the margin
+    ctx.fillText(number, MARGIN - size * 0.04, y);
+
+    // Clear of the commas, which hang below the line
+    y += 52 + size * 0.17;
+    ctx.fillStyle = INK;
+    font(500, 46);
+    const name = count === 1 ? main.label.slice(0, -1) : main.label;
+    ctx.fillText(`${name} ${direction} ${formatLocalDate(date)}`, MARGIN, y);
+  } else {
+    y += 82;
+    const word = direction === "until" ? "Until " : "Since ";
+    ctx.fillStyle = accent;
+    font(700, 46);
+    ctx.fillText(word, MARGIN, y);
+    const wordWidth = ctx.measureText(word).width;
+    ctx.fillStyle = INK;
+    font(500, 46);
+    ctx.fillText(
+      `${formatLocalDate(date)} at ${formatLocalTime(date)}`,
+      MARGIN + wordWidth,
+      y
+    );
+  }
+
+  // The rest of the units, or all of them, lined up on the decimal point
+  const rows = UNITS.map(({ label: name, ms, decimals }, i) => {
+    const value = diff / ms;
+    const integer = Math.floor(value);
+    return {
+      name,
+      integer,
+      whole: integer.toLocaleString("en-US"),
+      decimal: `.${Math.floor((value - integer) * 10 ** decimals)
+        .toString()
+        .padStart(decimals, "0")}`,
+      color: COLORS[direction][i],
+    };
+  }).filter((row) => row.name !== unit);
+
+  const labelSize = main ? 32 : 36;
+  const wholeFont = (size: number) => font(700, size);
+  const decimalFont = (size: number) => font(500, size * 0.58);
+
+  // As large as the height allows, unless a long number needs the width
+  const top = y + 56;
+  const rowHeight = Math.min(150, (SAFE_BOTTOM - 70 - top) / rows.length);
+  decimalFont(100);
+  const decimalWidth = Math.max(...rows.map((r) => drawDigits(ctx, r.decimal)));
+  const widest = Math.max(
+    ...rows.map((row) => {
+      font(500, labelSize);
+      const room = TEXT_WIDTH - ctx.measureText(row.name).width - 28;
+      wholeFont(100);
+      return (drawDigits(ctx, row.whole) + decimalWidth) / room;
+    })
+  );
+  const size = Math.min(rowHeight * 0.62, 100 / widest);
+  const pointX = STORY_WIDTH - MARGIN - (decimalWidth * size) / 100;
+
+  rows.forEach((row, i) => {
+    const bottom = top + (i + 1) * rowHeight;
+    const baseline = bottom - rowHeight * 0.27;
+
+    ctx.fillStyle = "rgba(232, 239, 245, 0.12)";
+    ctx.fillRect(MARGIN, bottom, TEXT_WIDTH, 2);
+
+    ctx.fillStyle = MUTED;
+    font(500, labelSize);
+    ctx.fillText(row.name, MARGIN, baseline);
+
+    ctx.globalAlpha = row.integer > 0 ? 1 : 0.55;
+    ctx.fillStyle = row.color;
+    wholeFont(size);
+    const x = pointX - drawDigits(ctx, row.whole);
+    drawDigits(ctx, row.whole, { x, y: baseline });
+    ctx.fillStyle = MUTED;
+    decimalFont(size);
+    drawDigits(ctx, row.decimal, { x: pointX, y: baseline });
+    ctx.globalAlpha = 1;
+  });
+
+  ctx.fillStyle = MUTED;
+  font(500, 32);
+  ctx.fillText(
+    `Captured ${formatLocalDate(moment)} at ${formatLocalTime(moment)}`,
+    MARGIN,
+    SAFE_BOTTOM
+  );
+};

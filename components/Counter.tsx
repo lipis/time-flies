@@ -22,7 +22,7 @@ const Counter = ({ date, now }: Props) => {
         return (
           <div
             key={label}
-            className="relative flex items-baseline border-b border-line py-[0.16em] leading-tight"
+            className="flex items-baseline border-b border-line py-[0.16em] leading-tight"
           >
             <dt className="text-sm text-muted sm:text-base">{label}</dt>
             <dd
@@ -36,12 +36,6 @@ const Counter = ({ date, now }: Props) => {
                 <span className="text-[0.58em]">.{decimal}</span>
               </span>
             </dd>
-            {/* How far along the current second, minute, hour... is */}
-            <div
-              className="absolute inset-x-0 -bottom-px h-0.5 origin-left bg-accent"
-              style={{ transform: `scaleX(${fraction})` }}
-              aria-hidden="true"
-            />
           </div>
         );
       })}

@@ -36,7 +36,7 @@
   --color-line: var(--line);
   --color-field: var(--field);
   --color-accent: var(--accent);
-  --font-sans: var(--font-commissioner), system-ui, sans-serif;
+  --font-sans: var(--font-google-sans), system-ui, sans-serif;
 }
 
 body {
@@ -51,11 +51,16 @@ body {
 
 @layer components {
   .field {
-    @apply mt-1 block h-11 w-full min-w-0 appearance-none rounded-md border border-line bg-field px-3 text-base text-ink;
+    @apply mt-1 block h-12 w-full min-w-0 appearance-none rounded-xl border border-line bg-field px-3.5 text-lg text-ink placeholder:text-muted/60;
   }
 
   .button {
-    @apply h-11 cursor-pointer rounded-md bg-ink px-5 font-semibold text-paper transition-opacity hover:opacity-85;
+    @apply h-12 cursor-pointer rounded-xl bg-ink px-6 text-base font-semibold text-paper transition-opacity hover:opacity-85 disabled:opacity-50;
+  }
+
+  /* Smaller actions, like Edit and Share */
+  .chip {
+    @apply inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line bg-field px-3.5 text-sm font-medium text-ink transition hover:border-accent hover:text-accent active:scale-97;
   }
 
   .text-button {

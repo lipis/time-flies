@@ -1,11 +1,14 @@
-import { Commissioner } from "next/font/google";
+import { Google_Sans } from "next/font/google";
 import Link from "next/link";
 import Mark from "./Mark";
 
-// Labels can be Greek, so both alphabets come from the same typeface
-const commissioner = Commissioner({
+// It has digits of equal width, so that the counters line up, and Greek for the
+// labels. Check both before changing it: many fonts ignore "tabular-nums".
+const googleSans = Google_Sans({
   subsets: ["latin", "greek"],
-  variable: "--font-commissioner",
+  variable: "--font-google-sans",
+  // Next has no measurements for this font to build a fallback from
+  adjustFontFallback: false,
 });
 
 interface Props {
@@ -16,7 +19,7 @@ interface Props {
 const Layout = ({ children, direction = "since" }: Props) => {
   return (
     <div
-      className={`${commissioner.variable} flex min-h-dvh flex-col font-sans`}
+      className={`${googleSans.variable} flex min-h-dvh flex-col font-sans`}
       data-direction={direction}
     >
       <header className="mx-auto w-full max-w-3xl px-5 pt-5">
@@ -31,7 +34,7 @@ const Layout = ({ children, direction = "since" }: Props) => {
       </main>
 
       <footer className="mx-auto w-full max-w-3xl px-5 pb-6 text-sm text-muted">
-        Made by{" "}
+        Made with ❤️ by{" "}
         <a className="text-button" href="https://lipis.dev">
           Lipis
         </a>

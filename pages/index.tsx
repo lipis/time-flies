@@ -1,7 +1,9 @@
 import Counter from "@/components/Counter";
+import Icon from "@/components/Icon";
 import Layout from "@/components/Layout";
 import Milestones from "@/components/Milestones";
 import ShareButtons from "@/components/ShareButtons";
+import StoryButton from "@/components/StoryButton";
 import TimerForm from "@/components/TimerForm";
 import { describeTimer, parseTimer, SITE_URL, timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
@@ -98,14 +100,16 @@ export default function Home({ timestamp, label, isSet, serverNow }: Props) {
           <p className="text-muted">
             {formatUTCDate(date)} at {formatUTCTime(date)} UTC
           </p>
-          <div className="mt-4 flex flex-wrap gap-x-5">
+          <div className="mt-6 flex flex-wrap gap-2">
             <button
-              className="text-button"
+              className="chip"
               onClick={() => setEditing(!editing)}
               aria-expanded={editing}
             >
+              <Icon name={editing ? "close" : "edit"} />
               {editing ? "Cancel" : "Edit"}
             </button>
+            <StoryButton date={date} label={label} />
             <ShareButtons date={date} label={label} />
           </div>
           {editing && (
@@ -124,27 +128,27 @@ export default function Home({ timestamp, label, isSet, serverNow }: Props) {
             Then share the link.
           </p>
           <TimerForm />
-          <p className="mt-6 flex flex-wrap gap-x-5">
-            <span className="py-1 text-muted">Or try</span>
+          <p className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-muted">Or try</span>
             <Link
-              className="text-button"
+              className="chip"
               href={timerPath(newYear, `New Year ${nextYear}`)}
             >
               New Year {nextYear}
             </Link>
             <Link
-              className="text-button"
+              className="chip"
               href="/?d=1969-07-20&utc=20:17&l=Moon landing"
             >
               Moon landing
             </Link>
             <Link
-              className="text-button"
+              className="chip"
               href="/?d=2021-02-18&utc=20:55&l=Perseverance on Mars"
             >
               Perseverance on Mars
             </Link>
-            <Link className="text-button" href="/now" prefetch={false}>
+            <Link className="chip" href="/now" prefetch={false}>
               Right now
             </Link>
           </p>

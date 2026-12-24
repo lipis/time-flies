@@ -60,8 +60,14 @@ export const timerPath = (date: Date, label?: string) => {
   return label ? `${path}&l=${encodeURIComponent(label)}` : path;
 };
 
-export const describeTimer = (date: Date, now: Date) =>
-  `${date > now ? "Until" : "Since"} ${formatUTCDate(date)}`;
+// For link previews, where nobody's time zone is known. New Year in Athens is
+// still December 31 in UTC, so the date alone would look wrong.
+export const describeTimer = (date: Date, now: Date) => {
+  const time = formatUTCTime(date);
+  return `${date > now ? "Until" : "Since"} ${formatUTCDate(date)}${
+    time === "00:00" ? "" : ` at ${time} UTC`
+  }`;
+};
 
 export interface Milestone {
   title: string;
