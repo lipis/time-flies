@@ -10,13 +10,15 @@ const PADDING = 72;
 const LABEL_WIDTH = 120;
 const BAR_WIDTH = WIDTH - 2 * PADDING - LABEL_WIDTH;
 
+// These files come from @fontsource/google-sans, without their GSUB table: the
+// image library fails on it, and only ligatures and digit styles are lost
 const loadFont = async (subset: "latin" | "greek", weight: 400 | 600) => ({
-  name: `Commissioner ${subset}`,
+  name: `Google Sans ${subset}`,
   data: await readFile(
     join(
       process.cwd(),
       "assets/fonts",
-      `commissioner-${subset}-${weight}-normal.woff`
+      `google-sans-${subset}-${weight}-normal.woff`
     )
   ),
   weight,
@@ -54,14 +56,14 @@ export default async function handler(
           padding: `64px ${PADDING}px`,
           color: "#e8eff5",
           background: "#0b131b",
-          fontFamily: "Commissioner latin, Commissioner greek",
+          fontFamily: "Google Sans latin, Google Sans greek",
         }}
       >
         <div
           style={{
             display: "block",
             lineClamp: 2,
-            fontSize: title.length > 24 ? 76 : 104,
+            fontSize: title.length > 20 ? 76 : 104,
             fontWeight: 600,
             lineHeight: 1.1,
             letterSpacing: "-0.02em",

@@ -36,7 +36,7 @@
   --color-line: var(--line);
   --color-field: var(--field);
   --color-accent: var(--accent);
-  --font-sans: var(--font-commissioner), system-ui, sans-serif;
+  --font-sans: var(--font-google-sans), system-ui, sans-serif;
 }
 
 body {
