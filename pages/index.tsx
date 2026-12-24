@@ -2,13 +2,23 @@ import Counter from "@/components/Counter";
 import Icon from "@/components/Icon";
 import Layout from "@/components/Layout";
 import Milestones from "@/components/Milestones";
+import Prompt from "@/components/Prompt";
 import ShareButtons from "@/components/ShareButtons";
 import StoryButton from "@/components/StoryButton";
 import Suggestions from "@/components/Suggestions";
+import ThemePicker from "@/components/ThemePicker";
 import TimerForm, { Draft } from "@/components/TimerForm";
-import { describeTimer, parseTimer, SITE_URL, timerPath } from "@/lib/timer";
+import { Theme } from "@/lib/themes";
+import {
+  describeTimer,
+  homePath,
+  parseTimer,
+  SITE_URL,
+  timerPath,
+} from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
 import {
+  formatISODate,
   formatLocalDate,
   formatLocalTime,
   formatUTCDate,
@@ -16,11 +26,13 @@ import {
 } from "@/lib/utils";
 import { GetServerSideProps } from "next";
 import Head from "next/head";
+import { useRouter } from "next/router";
 import { useEffect, useMemo, useState } from "react";
 
 interface Props {
   timestamp: number;
   label: string;
+  theme: Theme;
   // False on the bare home page, where nobody picked a date yet
   isSet: boolean;
   serverNow: number;
@@ -30,23 +42,26 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({
   query,
 }) => {
   const now = new Date();
-  const { date, label, isSet } = parseTimer(query, now);
+  const { date, label, theme, isSet } = parseTimer(query, now);
 
   return {
     props: {
       timestamp: date.getTime(),
       label,
+      theme,
       isSet,
       serverNow: now.getTime(),
     },
   };
 };
 
-const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
+const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
+  const router = useRouter();
   const date = useMemo(() => new Date(timestamp), [timestamp]);
   const [now, setNow] = useState(() => new Date(serverNow));
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<Draft>();
+  const [theme, setTheme] = useState(props.theme);
   const hydrated = useHydrated();
 
   useEffect(() => {
@@ -71,7 +86,16 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
   const description = isSet
     ? `${describeTimer(date, now)}, counted in seconds, minutes, hours, days, weeks, months and years.`
     : "Pick any date and see how much time has passed, or how much is left.";
-  const path = isSet ? timerPath(date, label) : "/";
+  const pathIn = (theme: Theme) =>
+    isSet ? timerPath(date, label, theme) : homePath(theme);
+  const path = pathIn(theme);
+
+  const pickTheme = (next: Theme) => {
+    setTheme(next);
+    // The link follows, without loading the page again
+    router.replace(pathIn(next), undefined, { shallow: true, scroll: false });
+  };
+
   const image = `${SITE_URL}/api/og${path.slice(1)}`;
   // The server doesn't know the visitor's time zone
   const when = hydrated
@@ -79,7 +103,7 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
     : formatUTCDate(shownDate);
 
   return (
-    <Layout direction={direction}>
+    <Layout direction={direction} theme={theme}>
       <Head>
         <title>{title}</title>
         <meta name="description" content={description} />
@@ -93,6 +117,20 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
       </Head>
+
+      {theme === "terminal" && (
+        <Prompt
+          command={
+            isSet
+              ? `time-flies --${direction} ${
+                  hydrated
+                    ? formatISODate(shownDate)
+                    : shownDate.toISOString().slice(0, 10)
+                }`
+              : "time-flies --help"
+          }
+        />
+      )}
 
       <h1
         className={`text-5xl leading-[1.05] font-bold tracking-tight text-balance break-words sm:text-7xl ${
@@ -125,17 +163,23 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
               <Icon name={editing ? "close" : "edit"} />
               {editing ? "Cancel" : "Edit"}
             </button>
-            <StoryButton date={shownDate} label={shownLabel} />
-            <ShareButtons date={shownDate} label={shownLabel} />
+            <StoryButton date={shownDate} label={shownLabel} theme={theme} />
+            <ShareButtons
+              date={shownDate}
+              label={shownLabel}
+              theme={theme}
+            />
           </div>
           {editing && (
             <TimerForm
               date={date}
               label={label}
+              theme={theme}
               onChange={preview}
               onDone={() => setEditing(false)}
             />
           )}
+          <ThemePicker theme={theme} onPick={pickTheme} />
         </>
       ) : (
         <>
@@ -143,7 +187,8 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
             Pick any date and see how much time has passed, or how much is left.
             Then share the link.
           </p>
-          <TimerForm onChange={preview} />
+          <TimerForm theme={theme} onChange={preview} />
+          <ThemePicker theme={theme} onPick={pickTheme} />
           {isPreview ? (
             <div className="mt-10 text-lg sm:text-xl">
               {shownLabel && (
@@ -160,7 +205,7 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
             </div>
           ) : (
             <>
-              <Suggestions now={now} />
+              <Suggestions now={now} theme={theme} />
               <p className="mt-12 text-lg">
                 <span className="font-semibold text-accent">Since</span> you
                 opened this page
@@ -180,12 +225,24 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
           {timerPath(shownDate)}
         </p>
       )}
-      {isSet && <Milestones date={shownDate} label={shownLabel} now={now} />}
+      {isSet && (
+        <Milestones
+          date={shownDate}
+          label={shownLabel}
+          now={now}
+          theme={theme}
+        />
+      )}
+      {theme === "terminal" && (
+        <div className="mt-10">
+          <Prompt />
+        </div>
+      )}
     </Layout>
   );
 };
 
 // Every timer starts clean, without the open form or the draft of the last one
 export default function Page(props: Props) {
-  return <Home key={`${props.timestamp}-${props.label}`} {...props} />;
+  return <Home key={`${props.timestamp}-${props.label}-${props.theme}`} {...props} />;
 }

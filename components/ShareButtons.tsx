@@ -1,4 +1,5 @@
 import Icon from "./Icon";
+import { Theme } from "@/lib/themes";
 import { timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
 import { useEffect, useState } from "react";
@@ -6,9 +7,10 @@ import { useEffect, useState } from "react";
 interface Props {
   date: Date;
   label?: string;
+  theme: Theme;
 }
 
-const ShareButtons = ({ date, label }: Props) => {
+const ShareButtons = ({ date, label, theme }: Props) => {
   // navigator only exists in the browser
   const canShare = useHydrated() && "share" in navigator;
   const [copied, setCopied] = useState(false);
@@ -20,7 +22,7 @@ const ShareButtons = ({ date, label }: Props) => {
     return () => clearTimeout(timeout);
   }, [copied]);
 
-  const url = () => `${window.location.origin}${timerPath(date, label)}`;
+  const url = () => `${window.location.origin}${timerPath(date, label, theme)}`;
 
   const copy = async () => {
     try {

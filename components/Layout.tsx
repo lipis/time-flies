@@ -1,5 +1,9 @@
-import { Google_Sans } from "next/font/google";
+import { Direction, PALETTES, Theme, themeCss } from "@/lib/themes";
+import { homePath } from "@/lib/timer";
+import { Google_Sans, Ubuntu_Sans_Mono } from "next/font/google";
+import Head from "next/head";
 import Link from "next/link";
+import Backdrop from "./Backdrop";
 import GitHubMark from "./GitHubMark";
 import Mark from "./Mark";
 
@@ -12,20 +16,62 @@ const googleSans = Google_Sans({
   adjustFontFallback: false,
 });
 
+// For the Matrix and Terminal themes. Only downloaded when one of them is on.
+const mono = Ubuntu_Sans_Mono({
+  subsets: ["latin", "greek"],
+  variable: "--font-mono",
+  preload: false,
+});
+
 interface Props {
   children: React.ReactNode;
-  direction?: "since" | "until";
+  direction?: Direction;
+  theme?: Theme;
 }
 
-const Layout = ({ children, direction = "since" }: Props) => {
+const Layout = ({
+  children,
+  direction = "since",
+  theme = "classic",
+}: Props) => {
   return (
     <div
-      className={`${googleSans.variable} flex min-h-dvh flex-col font-sans print:min-h-0`}
+      className={`${googleSans.variable} ${mono.variable} isolate flex min-h-dvh flex-col font-sans print:min-h-0`}
       data-direction={direction}
+      data-theme={theme}
     >
+      <Head>
+        {theme === "classic" ? (
+          <>
+            <meta
+              key="theme-light"
+              name="theme-color"
+              content="#edf2f6"
+              media="(prefers-color-scheme: light)"
+            />
+            <meta
+              key="theme-dark"
+              name="theme-color"
+              content="#0b131b"
+              media="(prefers-color-scheme: dark)"
+            />
+          </>
+        ) : (
+          <>
+            <meta
+              key="theme"
+              name="theme-color"
+              content={PALETTES[theme].paper}
+            />
+            <style key="theme-css">{themeCss(theme)}</style>
+          </>
+        )}
+      </Head>
+      <Backdrop theme={theme} direction={direction} />
+
       <header className="mx-auto w-full max-w-3xl px-5 pt-5 print:max-w-none print:p-0">
         <Link
-          href="/"
+          href={homePath(theme)}
           className="inline-flex items-center gap-2.5 text-2xl font-bold tracking-tight"
         >
           <Mark className="size-9 text-accent" />

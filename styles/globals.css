@@ -51,6 +51,17 @@
   }
 }
 
+[data-theme] {
+  --page-font: var(--font-google-sans), system-ui, sans-serif;
+}
+
+@media screen {
+  [data-theme="matrix"],
+  [data-theme="terminal"] {
+    --page-font: var(--font-mono), ui-monospace, monospace;
+  }
+}
+
 /* Warm when time has passed, cool when it is still to come */
 [data-direction="until"] {
   --accent: var(--until);
@@ -63,7 +74,7 @@
   --color-line: var(--line);
   --color-field: var(--field);
   --color-accent: var(--accent);
-  --font-sans: var(--font-google-sans), system-ui, sans-serif;
+  --font-sans: var(--page-font);
 }
 
 body {

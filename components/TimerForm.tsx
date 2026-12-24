@@ -1,7 +1,8 @@
+import { Theme } from "@/lib/themes";
 import { timerPath } from "@/lib/timer";
 import { formatLocalTime, MONTHS } from "@/lib/utils";
 import { useRouter } from "next/router";
-import { FormEvent, useState } from "react";
+import { FormEvent, KeyboardEvent, useState } from "react";
 import Icon from "./Icon";
 
 // What the form holds so far. There's no date until there's enough for one.
@@ -13,6 +14,7 @@ export interface Draft {
 interface Props {
   date?: Date;
   label?: string;
+  theme: Theme;
   // Runs on every change, so that the page can count along
   onChange: (draft: Draft) => void;
   onDone?: () => void;
@@ -27,6 +29,15 @@ interface Fields {
 }
 
 const digits = (value: string) => value.replace(/\D/g, "");
+
+// How far a key moves the day or the year, like in a number input. A real one
+// would also change when the page is scrolled over it, and accept "1e3".
+const STEPS: Record<string, number> = {
+  ArrowUp: 1,
+  ArrowDown: -1,
+  PageUp: 10,
+  PageDown: -10,
+};
 
 const daysIn = (month: number, year: number) => {
   const lastDay = new Date(2000, month, 0);
@@ -76,7 +87,7 @@ const readDraft = (fields: Fields): Draft => {
 
 // Typing a year beats scrolling a calendar back to it, which is what you'd do
 // for a birthday. The calendar is still there for dates that are close.
-const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
+const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
   const router = useRouter();
   const [fields, setFields] = useState<Fields>({
     day: date ? String(date.getDate()) : "",
@@ -110,8 +121,28 @@ const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
     setError(findError(fields));
     if (!draft.date) return;
 
-    router.push(timerPath(draft.date, draft.label));
+    router.push(timerPath(draft.date, draft.label, theme));
     onDone?.();
+  };
+
+  const step = (event: KeyboardEvent, name: "day" | "year") => {
+    const by = STEPS[event.key];
+    if (!by) return;
+    event.preventDefault();
+
+    // An empty field starts from what it stands for now
+    const start = result ?? new Date();
+    if (name === "year") {
+      const isWhole = fields.year.length === 4;
+      const year = isWhole ? Number(fields.year) + by : start.getFullYear();
+      change({ year: String(Math.min(9999, Math.max(1, year))).padStart(4, "0") });
+      return;
+    }
+    // After the last day of the month comes the first
+    const { month, year } = fields;
+    const lastDay = month ? daysIn(Number(month), Number(year) || 2000) : 31;
+    const day = Number(fields.day) ? Number(fields.day) + by : start.getDate();
+    change({ day: String(((day - 1 + lastDay * 2) % lastDay) + 1) });
   };
 
   const pick = (value: string) => {
@@ -139,6 +170,11 @@ const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
               name="day"
               value={fields.day}
               onChange={(e) => change({ day: digits(e.target.value) })}
+              onKeyDown={(e) => step(e, "day")}
+              role="spinbutton"
+              aria-valuenow={fields.day ? Number(fields.day) : undefined}
+              aria-valuemin={1}
+              aria-valuemax={31}
               inputMode="numeric"
               maxLength={2}
               placeholder={result ? "1" : "8"}
@@ -175,6 +211,11 @@ const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
               name="year"
               value={fields.year}
               onChange={(e) => change({ year: digits(e.target.value) })}
+              onKeyDown={(e) => step(e, "year")}
+              role="spinbutton"
+              aria-valuenow={fields.year ? Number(fields.year) : undefined}
+              aria-valuemin={1}
+              aria-valuemax={9999}
               inputMode="numeric"
               maxLength={4}
               placeholder={result ? String(result.getFullYear()) : "1982"}
