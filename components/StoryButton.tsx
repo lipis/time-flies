@@ -1,5 +1,5 @@
 import {
-  defaultStoryUnit,
+  ALL_UNITS,
   drawStory,
   STORY_HEIGHT,
   STORY_WIDTH,
@@ -27,7 +27,7 @@ interface SnapshotProps extends Props {
 const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [unit, setUnit] = useState(() => defaultStoryUnit(date, moment));
+  const [unit, setUnit] = useState(ALL_UNITS);
   const [file, setFile] = useState<File | null>(null);
   const [canShare] = useState(canShareImages);
 
@@ -102,7 +102,7 @@ const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
           ref={canvas}
           width={STORY_WIDTH}
           height={STORY_HEIGHT}
-          className="mx-auto h-[min(42dvh,30rem)] rounded-2xl outline outline-line sm:h-[min(75dvh,32rem)]"
+          className="mx-auto h-[clamp(9rem,calc(100dvh-27.5rem),30rem)] rounded-2xl outline outline-line sm:h-[min(75dvh,32rem)]"
           role="img"
           aria-label="Preview of your story"
         />
@@ -118,9 +118,9 @@ const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
           <div
             className="mt-4 flex flex-wrap gap-1.5"
             role="group"
-            aria-label="Count in"
+            aria-label="Numbers to show"
           >
-            {UNITS.map(({ label: name }) => (
+            {[ALL_UNITS, ...UNITS.map((u) => u.label)].map((name) => (
               <button
                 key={name}
                 className="chip h-9 px-3 aria-pressed:border-accent aria-pressed:text-accent"
