@@ -9,7 +9,7 @@ const Counter = ({ date, now }: Props) => {
   const diff = Math.abs(now.getTime() - date.getTime());
 
   return (
-    <dl className="mt-8 text-[clamp(1.35rem,7vw,3.25rem)]">
+    <dl className="mt-8 break-inside-avoid text-[clamp(1.35rem,7vw,3.25rem)]">
       {UNITS.map(({ label, ms, decimals }) => {
         const value = diff / ms;
         const integer = Math.floor(value);

@@ -94,7 +94,11 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
         <meta name="twitter:card" content="summary_large_image" />
       </Head>
 
-      <h1 className="text-5xl leading-[1.05] font-bold tracking-tight text-balance break-words sm:text-7xl">
+      <h1
+        className={`text-5xl leading-[1.05] font-bold tracking-tight text-balance break-words sm:text-7xl ${
+          isPreview ? "print:hidden" : ""
+        }`}
+      >
         {isSet
           ? shownLabel || "Time flies"
           : label || "Time flies. Watch it go."}
@@ -109,7 +113,7 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
           <p className="text-muted">
             {formatUTCDate(shownDate)} at {formatUTCTime(shownDate)} UTC
           </p>
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="mt-6 flex flex-wrap gap-2 print:hidden">
             <button
               className="chip"
               onClick={() => {
@@ -135,7 +139,7 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
         </>
       ) : (
         <>
-          <p className="mt-4 max-w-xl text-lg text-pretty text-muted sm:text-xl">
+          <p className="mt-4 max-w-xl text-lg text-pretty text-muted sm:text-xl print:hidden">
             Pick any date and see how much time has passed, or how much is left.
             Then share the link.
           </p>
@@ -167,6 +171,15 @@ const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
       )}
 
       <Counter date={shownDate} now={now} />
+      {/* On paper the numbers stand still, so say when they were right */}
+      {hydrated && (isSet || isPreview) && (
+        <p className="mt-6 hidden text-muted print:block">
+          Counted on {formatLocalDate(now)} at {formatLocalTime(now)}
+          <br />
+          Still counting at {SITE_URL.replace("https://", "")}
+          {timerPath(shownDate)}
+        </p>
+      )}
       {isSet && <Milestones date={shownDate} label={shownLabel} now={now} />}
     </Layout>
   );

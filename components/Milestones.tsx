@@ -16,7 +16,7 @@ const Milestones = ({ date, label, now }: Props) => {
   if (milestones.length === 0) return null;
 
   return (
-    <section className="mt-14">
+    <section className="mt-14 break-inside-avoid print:mt-10">
       <h2 className="text-xl font-semibold">Coming up</h2>
       <ul className="mt-3">
         {milestones.map((milestone) => (

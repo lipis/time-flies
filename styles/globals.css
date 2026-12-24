@@ -24,6 +24,33 @@
   }
 }
 
+/* Paper is white, also for those who browse in the dark */
+@media print {
+  :root {
+    color-scheme: light;
+    --paper: #ffffff;
+    --ink: #000000;
+    --muted: #4a5a69;
+    --line: #c9d5df;
+    --since: #b83c14;
+    --until: #0a688c;
+  }
+
+  /* Everything is sized in rem, so this makes a timer fit on one page */
+  html {
+    font-size: 75%;
+  }
+
+  h1,
+  h2 {
+    break-after: avoid;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}
+
 /* Warm when time has passed, cool when it is still to come */
 [data-direction="until"] {
   --accent: var(--until);

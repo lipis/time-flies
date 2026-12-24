@@ -123,7 +123,7 @@ const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
   return (
     <form
       onSubmit={submit}
-      className="mt-6 flex flex-col gap-4 text-sm text-muted"
+      className="mt-6 flex flex-col gap-4 text-sm text-muted print:hidden"
       noValidate
     >
       <div className="flex flex-wrap items-end gap-x-4 gap-y-3">

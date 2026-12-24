@@ -75,17 +75,13 @@ export default async function handler(
           }}
         >
           <svg
-            width="48"
-            height="48"
+            width="54"
+            height="54"
             viewBox="0 0 32 32"
-            fill="none"
-            stroke={accent}
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+            fill={accent}
             style={{ marginRight: 18 }}
           >
-            <path d={MARK_PATH} />
+            <path fillRule="evenodd" d={MARK_PATH} />
           </svg>
           time-flies.lipis.dev
         </div>

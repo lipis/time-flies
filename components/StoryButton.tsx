@@ -89,7 +89,7 @@ const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
   return (
     <dialog
       ref={dialog}
-      className="m-auto w-[min(calc(100%-1.5rem),40rem)] rounded-3xl border border-line bg-paper p-5 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-6"
+      className="m-auto w-[min(calc(100%-1.5rem),40rem)] rounded-3xl border border-line bg-paper p-5 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-6 print:hidden"
       aria-labelledby="story-title"
       onClose={onClose}
       onClick={(event) => {

@@ -113,17 +113,14 @@ export const drawStory = (
 
   let y = SAFE_TOP + 34;
   ctx.save();
-  ctx.translate(MARGIN - 3, y - 35);
-  ctx.scale(1.5, 1.5);
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.stroke(new Path2D(MARK_PATH));
+  ctx.translate(MARGIN - 2, y - 38);
+  ctx.scale(1.6, 1.6);
+  ctx.fillStyle = accent;
+  ctx.fill(new Path2D(MARK_PATH), "evenodd");
   ctx.restore();
   ctx.fillStyle = INK;
   font(600, 36);
-  ctx.fillText("time-flies.lipis.dev", MARGIN + 62, y);
+  ctx.fillText("time-flies.lipis.dev", MARGIN + 66, y);
 
   let titleSize = 84;
   font(700, titleSize);
