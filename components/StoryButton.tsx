@@ -4,6 +4,7 @@ import {
   STORY_HEIGHT,
   STORY_WIDTH,
 } from "@/lib/story";
+import { Theme } from "@/lib/themes";
 import { UNITS } from "@/lib/timer";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
@@ -17,6 +18,7 @@ const canShareImages = () =>
 interface Props {
   date: Date;
   label: string;
+  theme: Theme;
 }
 
 interface SnapshotProps extends Props {
@@ -24,7 +26,13 @@ interface SnapshotProps extends Props {
   onClose: () => void;
 }
 
-const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
+const Snapshot = ({
+  date,
+  label,
+  theme,
+  moment,
+  onClose,
+}: SnapshotProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [unit, setUnit] = useState(ALL_UNITS);
@@ -53,7 +61,14 @@ const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
       ).catch(() => {});
       if (stale) return;
 
-      drawStory(context, fontFamily, { date, label, moment, unit });
+      await drawStory(context, fontFamily, {
+        date,
+        label,
+        moment,
+        unit,
+        theme,
+      });
+      if (stale) return;
       element.toBlob((blob) => {
         if (stale || !blob) return;
         setFile(new File([blob], "time-flies.png", { type: "image/png" }));
@@ -64,8 +79,7 @@ const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
     return () => {
       stale = true;
     };
-  }, [date, label, moment, unit]);
-
+  }, [date, label, moment, unit, theme]);
 
   const share = async () => {
     if (!file) return;
@@ -89,7 +103,7 @@ const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
   return (
     <dialog
       ref={dialog}
-      className="m-auto w-[min(calc(100%-1.5rem),40rem)] rounded-3xl border border-line bg-paper p-5 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-6"
+      className="m-auto w-[min(calc(100%-1.5rem),40rem)] rounded-3xl border border-line bg-paper p-5 text-ink backdrop:bg-black/60 backdrop:backdrop-blur-sm sm:p-6 print:hidden"
       aria-labelledby="story-title"
       onClose={onClose}
       onClick={(event) => {
@@ -157,7 +171,7 @@ const Snapshot = ({ date, label, moment, onClose }: SnapshotProps) => {
   );
 };
 
-const StoryButton = ({ date, label }: Props) => {
+const StoryButton = ({ date, label, theme }: Props) => {
   const [moment, setMoment] = useState<Date | null>(null);
 
   return (
@@ -170,6 +184,7 @@ const StoryButton = ({ date, label }: Props) => {
         <Snapshot
           date={date}
           label={label}
+          theme={theme}
           moment={moment}
           onClose={() => setMoment(null)}
         />

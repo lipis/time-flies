@@ -65,7 +65,7 @@ const Birthdays = ({ people }: Props) => {
         {rows.map(({ name, utc, born, next }) => (
           <tr
             key={`${name}-${born.getTime()}`}
-            className="border-b border-line *:py-2.5"
+            className="break-inside-avoid border-b border-line *:py-2.5"
           >
             <td>
               <Link

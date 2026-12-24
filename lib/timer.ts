@@ -1,13 +1,14 @@
+import { isTheme, Theme } from "./themes";
 import { formatUTCDate, formatUTCTime } from "./utils";
 
 export const SITE_URL = "https://time-flies.lipis.dev";
 
 const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export const MINUTE = 60 * SECOND;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
-const YEAR = 365.25 * DAY;
+export const YEAR = 365.25 * DAY;
 const MONTH = YEAR / 12;
 
 // Slower units get more decimals, so that every row keeps moving
@@ -31,6 +32,8 @@ export const parseTimer = (query: Query, now: Date) => {
   const d = first(query.d);
   const utc = first(query.utc);
   const label = first(query.l)?.trim() ?? "";
+  const t = first(query.t)?.toLowerCase();
+  const theme: Theme = isTheme(t) ? t : "classic";
 
   let date = new Date(now);
   let isSet = false;
@@ -51,13 +54,21 @@ export const parseTimer = (query: Query, now: Date) => {
     }
   }
 
-  return { date, label, isSet };
+  return { date, label, theme, isSet };
 };
 
-export const timerPath = (date: Date, label?: string) => {
+export const homePath = (theme: Theme) =>
+  theme === "classic" ? "/" : `/?t=${theme}`;
+
+export const timerPath = (
+  date: Date,
+  label = "",
+  theme: Theme = "classic"
+) => {
   const d = date.toISOString().slice(0, 10);
-  const path = `/?d=${d}&utc=${formatUTCTime(date)}`;
-  return label ? `${path}&l=${encodeURIComponent(label)}` : path;
+  const l = label && `&l=${encodeURIComponent(label)}`;
+  const t = theme === "classic" ? "" : `&t=${theme}`;
+  return `/?d=${d}&utc=${formatUTCTime(date)}${l}${t}`;
 };
 
 // For link previews, where nobody's time zone is known. New Year in Athens is

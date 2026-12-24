@@ -1,0 +1,336 @@
+/* The looks behind ?t=. Their colors are in lib/themes.ts. */
+
+.backdrop {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 100lvh;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+@media print {
+  .backdrop {
+    display: none;
+  }
+}
+
+@media screen {
+  /* Whatever moves behind the numbers, they stay easy to read */
+  :is([data-theme="matrix"], [data-theme="launch"], [data-theme="summer"])
+    .counter {
+    --plate: color-mix(in srgb, var(--paper) var(--cover, 85%), transparent);
+    background: var(--plate);
+    box-shadow: 0 0 2.5rem 2.5rem var(--plate);
+  }
+
+  :is([data-theme="matrix"], [data-theme="launch"], [data-theme="summer"])
+    :is(h1, h2, p, label, dt, dd, li, footer) {
+    text-shadow:
+      0 0 0.4em var(--paper),
+      0 0 0.2em var(--paper);
+  }
+
+  /* Matrix */
+  [data-theme="matrix"] .backdrop {
+    opacity: 0.55;
+  }
+
+  /* Terminal: a window on a Linux desktop */
+  [data-theme="terminal"] .backdrop {
+    background: linear-gradient(130deg, #e95420, #8f2a6b 50%, #2c0a2e);
+    background-size: 160% 160%;
+    animation: desktop 30s ease-in-out infinite alternate;
+  }
+
+  [data-theme="terminal"] main {
+    position: relative;
+    width: calc(100% - 1rem);
+    margin-top: 1rem;
+    padding-top: 4.25rem;
+    padding-inline: 0.75rem;
+    border-radius: 0.75rem;
+    background:
+      radial-gradient(circle at calc(100% - 1.25rem) 1.25rem, #e95420 0.4rem, transparent 0.45rem),
+      radial-gradient(circle at calc(100% - 2.5rem) 1.25rem, #8d8d8d 0.4rem, transparent 0.45rem),
+      radial-gradient(circle at calc(100% - 3.75rem) 1.25rem, #8d8d8d 0.4rem, transparent 0.45rem),
+      linear-gradient(#2d2d2d 2.5rem, var(--paper) 2.5rem);
+    box-shadow: 0 1.5rem 4rem rgb(0 0 0 / 0.45);
+  }
+
+  [data-theme="terminal"] main::before {
+    content: "time-flies.lipis.dev";
+    position: absolute;
+    inset: 0 0 auto;
+    line-height: 2.5rem;
+    text-align: center;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+
+  @media (width >= 40rem) {
+    [data-theme="terminal"] main {
+      padding-inline: 1.75rem;
+    }
+  }
+
+  /* On the desktop, not in the window */
+  [data-theme="terminal"] footer {
+    --muted: #f0dcea;
+    --accent: #ffffff;
+    --line: transparent;
+  }
+
+  [data-theme="terminal"] header {
+    --accent: #ffffff;
+  }
+
+  .prompt {
+    margin-bottom: 1.25rem;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .prompt b {
+    font-weight: 600;
+    color: #8ae234;
+  }
+
+  .prompt i {
+    font-style: normal;
+    color: #8db4e2;
+  }
+
+  .typed {
+    display: inline-block;
+    overflow: hidden;
+    vertical-align: bottom;
+    width: calc(var(--letters) * 1ch);
+    animation: typing calc(var(--letters) * 45ms) steps(var(--letters));
+  }
+
+  .cursor {
+    display: inline-block;
+    width: 1ch;
+    height: 1.2em;
+    vertical-align: text-bottom;
+    background: var(--ink);
+    animation: blink 1.1s steps(1) infinite;
+  }
+
+  /* Launch day */
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #ffffff;
+    animation: twinkle 5s ease-in-out infinite alternate;
+  }
+
+  .launch-glow {
+    position: absolute;
+    inset: auto -20% -25vmax;
+    height: 50vmax;
+    background: radial-gradient(closest-side, var(--accent), transparent);
+    opacity: 0.35;
+    animation: breathe 6s ease-in-out infinite alternate;
+  }
+
+  .rocket {
+    position: absolute;
+    right: max(0.75rem, calc(50% - 34rem));
+    bottom: 1.5rem;
+    width: clamp(3.25rem, 9vw, 5rem);
+    overflow: visible;
+    animation: launch 16s infinite;
+  }
+
+  .flame {
+    transform-origin: 30px 92px;
+    animation: flicker 0.18s linear infinite alternate;
+  }
+
+  .confetti {
+    position: absolute;
+    top: 0;
+    width: 10px;
+    opacity: 0.8;
+    animation: fall 12s linear infinite;
+  }
+
+  /* Summer */
+  [data-theme="summer"] .counter {
+    --cover: 74%;
+  }
+
+  [data-theme="summer"] .backdrop {
+    background: linear-gradient(#fdf1d3, var(--paper) 45%, #d5f0f5);
+  }
+
+  .sun {
+    position: absolute;
+    top: 1.25rem;
+    right: max(1.25rem, calc(50% - 36rem));
+    width: clamp(4.5rem, 12vw, 7rem);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: #ffc24d;
+    box-shadow:
+      0 0 0 1.25rem rgb(255 194 77 / 0.25),
+      0 0 0 2.75rem rgb(255 194 77 / 0.15);
+    animation: shine 5s ease-in-out infinite alternate;
+  }
+
+  .wave {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    height: 9rem;
+  }
+
+  .swell {
+    position: absolute;
+    left: 0;
+    max-width: none;
+    overflow: visible;
+    animation: swell 12s linear infinite;
+  }
+
+  .boat {
+    position: absolute;
+    top: -3.75rem;
+    left: 0;
+    width: 6rem;
+    transform: translateX(70vw);
+    animation:
+      sail 90s linear -55s infinite,
+      bob 3.5s ease-in-out infinite alternate;
+  }
+
+  /* Nothing moves for those who asked for that */
+  @media (prefers-reduced-motion: reduce) {
+    .backdrop,
+    .backdrop *,
+    .typed,
+    .cursor {
+      animation: none !important;
+    }
+
+    .confetti {
+      transform: translateY(var(--y)) rotate(var(--turn));
+    }
+  }
+}
+
+@keyframes desktop {
+  to {
+    background-position: 100% 100%;
+  }
+}
+
+@keyframes typing {
+  from {
+    width: 0;
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@keyframes twinkle {
+  to {
+    opacity: 0.1;
+  }
+}
+
+@keyframes breathe {
+  to {
+    opacity: 0.55;
+  }
+}
+
+/* It waits with the engine on, shakes, and goes */
+@keyframes launch {
+  0%,
+  50% {
+    transform: none;
+  }
+  51%,
+  53%,
+  55%,
+  57% {
+    transform: translateX(-2px);
+  }
+  52%,
+  54%,
+  56%,
+  58% {
+    transform: translateX(2px);
+  }
+  59% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.5);
+  }
+  80% {
+    transform: translateY(-120lvh);
+    animation-timing-function: step-end;
+  }
+  92% {
+    transform: translateY(14rem);
+    animation-timing-function: ease-out;
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes flicker {
+  from {
+    transform: scale(0.88, 0.8);
+  }
+}
+
+@keyframes fall {
+  from {
+    transform: translateY(-2rem) rotate(var(--turn));
+  }
+  to {
+    transform: translateY(103lvh) rotate(calc(var(--turn) + 540deg));
+  }
+}
+
+@keyframes shine {
+  to {
+    box-shadow:
+      0 0 0 1.75rem rgb(255 194 77 / 0.25),
+      0 0 0 3.75rem rgb(255 194 77 / 0.12);
+  }
+}
+
+@keyframes swell {
+  to {
+    transform: translateX(var(--length));
+  }
+}
+
+@keyframes sail {
+  from {
+    transform: translateX(-7rem);
+  }
+  to {
+    transform: translateX(105vw);
+  }
+}
+
+@keyframes bob {
+  from {
+    rotate: -3deg;
+    translate: 0 0.25rem;
+  }
+  to {
+    rotate: 3deg;
+    translate: 0 -0.25rem;
+  }
+}

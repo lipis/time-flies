@@ -24,6 +24,44 @@
   }
 }
 
+/* Paper is white, also for those who browse in the dark */
+@media print {
+  :root {
+    color-scheme: light;
+    --paper: #ffffff;
+    --ink: #000000;
+    --muted: #4a5a69;
+    --line: #c9d5df;
+    --since: #b83c14;
+    --until: #0a688c;
+  }
+
+  /* Everything is sized in rem, so this makes a timer fit on one page */
+  html {
+    font-size: 75%;
+  }
+
+  h1,
+  h2 {
+    break-after: avoid;
+  }
+
+  @page {
+    margin: 14mm;
+  }
+}
+
+[data-theme] {
+  --page-font: var(--font-google-sans), system-ui, sans-serif;
+}
+
+@media screen {
+  [data-theme="matrix"],
+  [data-theme="terminal"] {
+    --page-font: var(--font-mono), ui-monospace, monospace;
+  }
+}
+
 /* Warm when time has passed, cool when it is still to come */
 [data-direction="until"] {
   --accent: var(--until);
@@ -36,7 +74,7 @@
   --color-line: var(--line);
   --color-field: var(--field);
   --color-accent: var(--accent);
-  --font-sans: var(--font-google-sans), system-ui, sans-serif;
+  --font-sans: var(--page-font);
 }
 
 body {

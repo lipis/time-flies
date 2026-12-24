@@ -23,6 +23,14 @@ export const formatUTCDate = (date: Date) =>
 export const formatLocalDate = (date: Date) =>
   `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
 
+// Like 2027-03-01, for the command in the Terminal theme
+export const formatISODate = (date: Date) =>
+  [
+    String(date.getFullYear()).padStart(4, "0"),
+    leadingZero(date.getMonth() + 1),
+    leadingZero(date.getDate()),
+  ].join("-");
+
 export const formatUTCTime = (date: Date) =>
   `${leadingZero(date.getUTCHours())}:${leadingZero(date.getUTCMinutes())}`;
 

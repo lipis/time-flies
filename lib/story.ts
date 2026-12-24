@@ -1,6 +1,8 @@
 import { MARK_PATH } from "@/components/Mark";
+import { scene, terminalWindow } from "./art";
+import { PALETTES, Theme } from "./themes";
 import { UNITS } from "./timer";
-import { formatLocalDate, formatLocalTime } from "./utils";
+import { formatISODate, formatLocalDate, formatLocalTime } from "./utils";
 
 export const STORY_WIDTH = 1080;
 export const STORY_HEIGHT = 1920;
@@ -11,24 +13,13 @@ const SAFE_BOTTOM = 1580;
 const MARGIN = 84;
 const TEXT_WIDTH = STORY_WIDTH - 2 * MARGIN;
 
-const PAPER = "#0b131b";
-const INK = "#e8eff5";
-const MUTED = "#8fa2b4";
-
-// From seconds to years: a sunset when time has passed, a cold morning when it
-// is still to come
-const COLORS = {
-  since: ["#ffd48a", "#ffbb78", "#ffa268", "#ff8a5c", "#fa7468", "#f0607a", "#e5558f"],
-  until: ["#b4f3df", "#8fe4e6", "#74d6ea", "#5fc9ea", "#62b4f1", "#6fa2f7", "#8593fd"],
-};
-const ACCENT = { since: "#ff8a5c", until: "#5fc9ea" };
-
 export interface Story {
   date: Date;
   label: string;
   moment: Date;
   // One of the units, for a big number, or ALL_UNITS to show them all alike
   unit: string;
+  theme: Theme;
 }
 
 export const ALL_UNITS = "all";
@@ -85,13 +76,28 @@ const drawDigits = (
   return width;
 };
 
-export const drawStory = (
+// The theme's picture. Classic has none, and a story without one is still fine.
+const loadScene = async (theme: Theme, direction: "since" | "until") => {
+  const source = scene(theme, direction, STORY_WIDTH, STORY_HEIGHT);
+  if (!source) return null;
+  const image = new Image();
+  image.src = source;
+  return image.decode().then(
+    () => image,
+    () => null
+  );
+};
+
+export const drawStory = async (
   ctx: CanvasRenderingContext2D,
   fontFamily: string,
-  { date, label, moment, unit }: Story
+  { date, label, moment, unit, theme }: Story
 ) => {
   const direction = date > moment ? "until" : "since";
-  const accent = ACCENT[direction];
+  const palette = PALETTES[theme];
+  const { paper, ink, muted } = palette;
+  const accent = palette[direction];
+  const picture = await loadScene(theme, direction);
   const diff = Math.abs(moment.getTime() - date.getTime());
   const main = UNITS.find((u) => u.label === unit);
   const font = (weight: number, size: number) => {
@@ -101,29 +107,51 @@ export const drawStory = (
   ctx.textBaseline = "alphabetic";
   ctx.textAlign = "left";
 
-  ctx.fillStyle = PAPER;
-  ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
   const middle = STORY_WIDTH / 2;
-  const glow = ctx.createRadialGradient(middle, 1180, 0, middle, 1180, 1150);
-  glow.addColorStop(0, `${accent}4d`);
-  glow.addColorStop(0.5, `${accent}1a`);
-  glow.addColorStop(1, `${accent}00`);
-  ctx.fillStyle = glow;
+  ctx.fillStyle = paper;
   ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+  if (picture) {
+    ctx.drawImage(picture, 0, 0, STORY_WIDTH, STORY_HEIGHT);
+  } else {
+    const glow = ctx.createRadialGradient(middle, 1180, 0, middle, 1180, 1150);
+    glow.addColorStop(0, `${accent}4d`);
+    glow.addColorStop(0.5, `${accent}1a`);
+    glow.addColorStop(1, `${accent}00`);
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, STORY_WIDTH, STORY_HEIGHT);
+  }
 
   let y = SAFE_TOP + 34;
-  ctx.save();
-  ctx.translate(MARGIN - 3, y - 35);
-  ctx.scale(1.5, 1.5);
-  ctx.strokeStyle = accent;
-  ctx.lineWidth = 3;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-  ctx.stroke(new Path2D(MARK_PATH));
-  ctx.restore();
-  ctx.fillStyle = INK;
-  font(600, 36);
-  ctx.fillText("time-flies.lipis.dev", MARGIN + 62, y);
+  if (theme === "terminal") {
+    // The address is the window's title, and a command takes its place
+    const { y: top, bar } = terminalWindow(STORY_WIDTH, STORY_HEIGHT);
+    ctx.fillStyle = ink;
+    font(600, 32);
+    ctx.textAlign = "center";
+    ctx.fillText("time-flies.lipis.dev", middle, top + bar / 2 + 11);
+    ctx.textAlign = "left";
+    font(500, 36);
+    let x = MARGIN;
+    for (const [text, color] of [
+      ["~", "#8db4e2"],
+      ["$ ", ink],
+      [`time-flies --${direction} ${formatISODate(date)}`, ink],
+    ]) {
+      ctx.fillStyle = color;
+      ctx.fillText(text, x, y);
+      x += ctx.measureText(text).width;
+    }
+  } else {
+    ctx.save();
+    ctx.translate(MARGIN - 2, y - 38);
+    ctx.scale(1.6, 1.6);
+    ctx.fillStyle = accent;
+    ctx.fill(new Path2D(MARK_PATH), "evenodd");
+    ctx.restore();
+    ctx.fillStyle = ink;
+    font(600, 36);
+    ctx.fillText("time-flies.lipis.dev", MARGIN + 66, y);
+  }
 
   let titleSize = 84;
   font(700, titleSize);
@@ -155,7 +183,7 @@ export const drawStory = (
 
     // Clear of the commas, which hang below the line
     y += 52 + size * 0.17;
-    ctx.fillStyle = INK;
+    ctx.fillStyle = ink;
     font(500, 46);
     const name = count === 1 ? main.label.slice(0, -1) : main.label;
     ctx.fillText(`${name} ${direction} ${formatLocalDate(date)}`, MARGIN, y);
@@ -166,7 +194,7 @@ export const drawStory = (
     font(700, 46);
     ctx.fillText(word, MARGIN, y);
     const wordWidth = ctx.measureText(word).width;
-    ctx.fillStyle = INK;
+    ctx.fillStyle = ink;
     font(500, 46);
     ctx.fillText(
       `${formatLocalDate(date)} at ${formatLocalTime(date)}`,
@@ -186,7 +214,7 @@ export const drawStory = (
       decimal: `.${Math.floor((value - integer) * 10 ** decimals)
         .toString()
         .padStart(decimals, "0")}`,
-      color: COLORS[direction][i],
+      color: palette.ramp[direction][i],
     };
   }).filter((row) => row.name !== unit);
 
@@ -214,10 +242,10 @@ export const drawStory = (
     const bottom = top + (i + 1) * rowHeight;
     const baseline = bottom - rowHeight * 0.27;
 
-    ctx.fillStyle = "rgba(232, 239, 245, 0.12)";
+    ctx.fillStyle = palette.line;
     ctx.fillRect(MARGIN, bottom, TEXT_WIDTH, 2);
 
-    ctx.fillStyle = MUTED;
+    ctx.fillStyle = muted;
     font(500, labelSize);
     ctx.fillText(row.name, MARGIN, baseline);
 
@@ -226,13 +254,13 @@ export const drawStory = (
     wholeFont(size);
     const x = pointX - drawDigits(ctx, row.whole);
     drawDigits(ctx, row.whole, { x, y: baseline });
-    ctx.fillStyle = MUTED;
+    ctx.fillStyle = muted;
     decimalFont(size);
     drawDigits(ctx, row.decimal, { x: pointX, y: baseline });
     ctx.globalAlpha = 1;
   });
 
-  ctx.fillStyle = MUTED;
+  ctx.fillStyle = muted;
   font(500, 32);
   ctx.fillText(
     `Captured ${formatLocalDate(moment)} at ${formatLocalTime(moment)}`,
