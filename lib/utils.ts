@@ -1,4 +1,4 @@
-const MONTHS = [
+export const MONTHS = [
   "January",
   "February",
   "March",
@@ -31,11 +31,3 @@ export const formatLocalTime = (date: Date) =>
 
 export const formatShortDate = (date: Date) =>
   `${MONTHS_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
-
-// The value a date input expects, in the visitor's time zone
-export const localDateValue = (date: Date) =>
-  [
-    String(date.getFullYear()).padStart(4, "0"),
-    leadingZero(date.getMonth() + 1),
-    leadingZero(date.getDate()),
-  ].join("-");

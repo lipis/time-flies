@@ -51,11 +51,11 @@ body {
 
 @layer components {
   .field {
-    @apply mt-1 block h-11 w-full min-w-0 appearance-none rounded-xl border border-line bg-field px-3 text-base text-ink;
+    @apply mt-1 block h-12 w-full min-w-0 appearance-none rounded-xl border border-line bg-field px-3.5 text-lg text-ink placeholder:text-muted/60;
   }
 
   .button {
-    @apply h-11 cursor-pointer rounded-xl bg-ink px-5 font-semibold text-paper transition-opacity hover:opacity-85;
+    @apply h-12 cursor-pointer rounded-xl bg-ink px-6 text-base font-semibold text-paper transition-opacity hover:opacity-85 disabled:opacity-50;
   }
 
   /* Smaller actions, like Edit and Share */

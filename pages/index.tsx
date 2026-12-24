@@ -3,6 +3,7 @@ import Icon from "@/components/Icon";
 import Layout from "@/components/Layout";
 import Milestones from "@/components/Milestones";
 import ShareButtons from "@/components/ShareButtons";
+import StoryButton from "@/components/StoryButton";
 import TimerForm from "@/components/TimerForm";
 import { describeTimer, parseTimer, SITE_URL, timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
@@ -108,6 +109,7 @@ export default function Home({ timestamp, label, isSet, serverNow }: Props) {
               <Icon name={editing ? "close" : "edit"} />
               {editing ? "Cancel" : "Edit"}
             </button>
+            <StoryButton date={date} label={label} />
             <ShareButtons date={date} label={label} />
           </div>
           {editing && (
