@@ -4,7 +4,7 @@ import { useRouter } from "next/router";
 import { FormEvent, useState } from "react";
 import Icon from "./Icon";
 
-// What the form holds so far. There's no date until it's a whole, real one.
+// What the form holds so far. There's no date until there's enough for one.
 export interface Draft {
   date?: Date;
   label: string;
@@ -28,29 +28,50 @@ interface Fields {
 
 const digits = (value: string) => value.replace(/\D/g, "");
 
-const findError = ({ day, month, year }: Fields) => {
-  if (!day || !month || !year) return "Fill in the day, month and year.";
-  if (year.length < 4) return "Type the whole year, like 1982.";
-  if (Number(year) === 0) return "Years start at 0001.";
+const daysIn = (month: number, year: number) => {
+  const lastDay = new Date(2000, month, 0);
+  lastDay.setFullYear(year, month, 0);
+  return lastDay.getDate();
+};
 
-  const lastDay = new Date(2000, Number(month), 0);
-  lastDay.setFullYear(Number(year), Number(month), 0);
-  if (Number(day) < 1 || Number(day) > lastDay.getDate()) {
-    return `${MONTHS[Number(month) - 1]} ${year} has ${lastDay.getDate()} days.`;
+const findError = ({ day, month, year }: Fields) => {
+  if (!month) return "Pick a month.";
+  if (year && year.length < 4) return "Type the whole year, like 1982.";
+  if (year && Number(year) === 0) return "Years start at 0001.";
+
+  // Without a year, February can have 29 days, like in 2000
+  const lastDay = daysIn(Number(month), Number(year || 2000));
+  if (day && (Number(day) < 1 || Number(day) > lastDay)) {
+    const name = `${MONTHS[Number(month) - 1]} ${year}`.trim();
+    return `${name} has ${lastDay} days.`;
   }
   return "";
 };
 
+// Only the month is needed. Without a day it's the 1st, and without a year it's
+// the next time that date comes.
 const readDraft = (fields: Fields): Draft => {
-  const { day, month, year, time } = fields;
+  const { month, time } = fields;
+  const day = fields.day || "1";
   const label = fields.label.trim();
   if (findError(fields)) return { label };
 
   // No "Z" at the end, so it's read in the visitor's time zone
-  const date = new Date(
-    `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T${time || "00:00"}`
-  );
-  return { date, label };
+  const inYear = (year: string) =>
+    new Date(
+      `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T${time || "00:00"}`
+    );
+  if (fields.year) return { date: inYear(fields.year), label };
+
+  const now = new Date();
+  let year = now.getFullYear();
+  while (
+    Number(day) > daysIn(Number(month), year) ||
+    inYear(String(year)) <= now
+  ) {
+    year++;
+  }
+  return { date: inYear(String(year)), label };
 };
 
 // Typing a year beats scrolling a calendar back to it, which is what you'd do
@@ -66,14 +87,21 @@ const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
   });
   const [hasTime, setHasTime] = useState(fields.time !== "00:00");
   const [error, setError] = useState("");
+  // The date that the fields add up to, to show the parts that were left out
+  const [result, setResult] = useState(date);
 
   const change = (changes: Partial<Fields>) => {
     const next = { ...fields, ...changes };
     setFields(next);
     // Halfway through typing is not a mistake, but February 31 is
-    const isWhole = Number(next.day) > 0 && next.month && next.year.length === 4;
-    setError(isWhole ? findError(next) : "");
-    onChange(readDraft(next));
+    const isTyping =
+      !next.month ||
+      Number(next.day || 1) === 0 ||
+      (next.year !== "" && next.year.length < 4);
+    setError(isTyping ? "" : findError(next));
+    const draft = readDraft(next);
+    setResult(draft.date);
+    onChange(draft);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -113,7 +141,7 @@ const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
               onChange={(e) => change({ day: digits(e.target.value) })}
               inputMode="numeric"
               maxLength={2}
-              placeholder="8"
+              placeholder={result ? "1" : "8"}
               autoComplete="off"
             />
           </label>
@@ -149,7 +177,7 @@ const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
               onChange={(e) => change({ year: digits(e.target.value) })}
               inputMode="numeric"
               maxLength={4}
-              placeholder="1982"
+              placeholder={result ? String(result.getFullYear()) : "1982"}
               autoComplete="off"
             />
           </label>
