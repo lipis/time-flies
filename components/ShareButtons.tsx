@@ -1,3 +1,4 @@
+import Icon from "./Icon";
 import { timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
 import { useEffect, useState } from "react";
@@ -41,11 +42,17 @@ const ShareButtons = ({ date, label }: Props) => {
 
   return (
     <>
-      <button className="text-button" onClick={copy} aria-live="polite">
-        {copied ? "Copied!" : "Copy link"}
+      <button className="chip" onClick={copy}>
+        <Icon name={copied ? "check" : "link"} />
+        {/* As wide as the longer text, so nothing moves when it changes */}
+        <span className="grid text-left *:[grid-area:1/1]">
+          <span className={copied ? "invisible" : ""}>Copy link</span>
+          <span aria-live="polite">{copied && "Copied!"}</span>
+        </span>
       </button>
       {canShare && (
-        <button className="text-button" onClick={share}>
+        <button className="chip" onClick={share}>
+          <Icon name="share" />
           Share
         </button>
       )}
