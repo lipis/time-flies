@@ -3,11 +3,11 @@ import { formatUTCDate, formatUTCTime } from "./utils";
 export const SITE_URL = "https://time-flies.lipis.dev";
 
 const SECOND = 1000;
-const MINUTE = 60 * SECOND;
-const HOUR = 60 * MINUTE;
-const DAY = 24 * HOUR;
+export const MINUTE = 60 * SECOND;
+export const HOUR = 60 * MINUTE;
+export const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
-const YEAR = 365.25 * DAY;
+export const YEAR = 365.25 * DAY;
 const MONTH = YEAR / 12;
 
 // Slower units get more decimals, so that every row keeps moving

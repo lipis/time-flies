@@ -14,7 +14,7 @@ A nice countdown (or count up) timer that shows everything in
 - months
 - years
 
-Pick a date on the home page, or build the link yourself. Every timer is just a URL, so it can be bookmarked and shared. Timers that count up also list the next round numbers, like 17,000 days or 2,400 weeks.
+Type a date on the home page and it counts along as you type, or build the link yourself. Every timer is just a URL, so it can be bookmarked and shared. Timers that count up also list the next round numbers, like 17,000 days or 2,400 weeks.
 
 **Story** turns the current moment of a timer into a 1080×1920 image, ready to share to Instagram or save.
 

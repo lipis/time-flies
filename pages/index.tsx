@@ -4,7 +4,8 @@ import Layout from "@/components/Layout";
 import Milestones from "@/components/Milestones";
 import ShareButtons from "@/components/ShareButtons";
 import StoryButton from "@/components/StoryButton";
-import TimerForm from "@/components/TimerForm";
+import Suggestions from "@/components/Suggestions";
+import TimerForm, { Draft } from "@/components/TimerForm";
 import { describeTimer, parseTimer, SITE_URL, timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
 import {
@@ -15,7 +16,6 @@ import {
 } from "@/lib/utils";
 import { GetServerSideProps } from "next";
 import Head from "next/head";
-import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 interface Props {
@@ -42,10 +42,11 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({
   };
 };
 
-export default function Home({ timestamp, label, isSet, serverNow }: Props) {
+const Home = ({ timestamp, label, isSet, serverNow }: Props) => {
   const date = useMemo(() => new Date(timestamp), [timestamp]);
   const [now, setNow] = useState(() => new Date(serverNow));
   const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState<Draft>();
   const hydrated = useHydrated();
 
   useEffect(() => {
@@ -54,7 +55,16 @@ export default function Home({ timestamp, label, isSet, serverNow }: Props) {
     return () => clearInterval(interval);
   }, []);
 
-  const direction = date > now ? "until" : "since";
+  // While the form is open, the page already shows what's in it
+  const shownDate = draft?.date ?? date;
+  const shownLabel = draft?.label ?? label;
+  const isPreview = !isSet && draft?.date !== undefined;
+
+  // Halfway through a change, the last whole date stays
+  const preview = (next: Draft) =>
+    setDraft({ date: next.date ?? draft?.date, label: next.label });
+
+  const direction = shownDate > now ? "until" : "since";
   const directionLabel = direction === "until" ? "Until" : "Since";
 
   const title = label ? `${label} · Time Flies` : "Time Flies";
@@ -63,10 +73,10 @@ export default function Home({ timestamp, label, isSet, serverNow }: Props) {
     : "Pick any date and see how much time has passed, or how much is left.";
   const path = isSet ? timerPath(date, label) : "/";
   const image = `${SITE_URL}/api/og${path.slice(1)}`;
-  const nextYear = new Date(serverNow).getUTCFullYear() + 1;
-  const newYear = hydrated
-    ? new Date(nextYear, 0, 1)
-    : new Date(Date.UTC(nextYear, 0, 1));
+  // The server doesn't know the visitor's time zone
+  const when = hydrated
+    ? `${formatLocalDate(shownDate)} at ${formatLocalTime(shownDate)}`
+    : formatUTCDate(shownDate);
 
   return (
     <Layout direction={direction}>
@@ -85,38 +95,40 @@ export default function Home({ timestamp, label, isSet, serverNow }: Props) {
       </Head>
 
       <h1 className="text-5xl leading-[1.05] font-bold tracking-tight text-balance break-words sm:text-7xl">
-        {label || (isSet ? "Time flies" : "Time flies. Watch it go.")}
+        {isSet
+          ? shownLabel || "Time flies"
+          : label || "Time flies. Watch it go."}
       </h1>
 
       {isSet ? (
         <>
           <p className="mt-4 text-lg sm:text-xl">
             <span className="font-semibold text-accent">{directionLabel}</span>{" "}
-            {/* The server doesn't know the visitor's time zone */}
-            {hydrated
-              ? `${formatLocalDate(date)} at ${formatLocalTime(date)}`
-              : formatUTCDate(date)}
+            {when}
           </p>
           <p className="text-muted">
-            {formatUTCDate(date)} at {formatUTCTime(date)} UTC
+            {formatUTCDate(shownDate)} at {formatUTCTime(shownDate)} UTC
           </p>
           <div className="mt-6 flex flex-wrap gap-2">
             <button
               className="chip"
-              onClick={() => setEditing(!editing)}
+              onClick={() => {
+                setEditing(!editing);
+                setDraft(undefined);
+              }}
               aria-expanded={editing}
             >
               <Icon name={editing ? "close" : "edit"} />
               {editing ? "Cancel" : "Edit"}
             </button>
-            <StoryButton date={date} label={label} />
-            <ShareButtons date={date} label={label} />
+            <StoryButton date={shownDate} label={shownLabel} />
+            <ShareButtons date={shownDate} label={shownLabel} />
           </div>
           {editing && (
             <TimerForm
-              key={`${timestamp}-${label}`}
               date={date}
               label={label}
+              onChange={preview}
               onDone={() => setEditing(false)}
             />
           )}
@@ -127,40 +139,40 @@ export default function Home({ timestamp, label, isSet, serverNow }: Props) {
             Pick any date and see how much time has passed, or how much is left.
             Then share the link.
           </p>
-          <TimerForm />
-          <p className="mt-6 flex flex-wrap items-center gap-2">
-            <span className="mr-1 text-muted">Or try</span>
-            <Link
-              className="chip"
-              href={timerPath(newYear, `New Year ${nextYear}`)}
-            >
-              New Year {nextYear}
-            </Link>
-            <Link
-              className="chip"
-              href="/?d=1969-07-20&utc=20:17&l=Moon landing"
-            >
-              Moon landing
-            </Link>
-            <Link
-              className="chip"
-              href="/?d=2021-02-18&utc=20:55&l=Perseverance on Mars"
-            >
-              Perseverance on Mars
-            </Link>
-            <Link className="chip" href="/now" prefetch={false}>
-              Right now
-            </Link>
-          </p>
-          <p className="mt-14 text-lg">
-            <span className="font-semibold text-accent">Since</span> you opened
-            this page
-          </p>
+          <TimerForm onChange={preview} />
+          {isPreview ? (
+            <div className="mt-10 text-lg sm:text-xl">
+              {shownLabel && (
+                <h2 className="text-3xl font-bold tracking-tight text-balance break-words sm:text-4xl">
+                  {shownLabel}
+                </h2>
+              )}
+              <p className="mt-2">
+                <span className="font-semibold text-accent">
+                  {directionLabel}
+                </span>{" "}
+                {when}
+              </p>
+            </div>
+          ) : (
+            <>
+              <Suggestions now={now} />
+              <p className="mt-12 text-lg">
+                <span className="font-semibold text-accent">Since</span> you
+                opened this page
+              </p>
+            </>
+          )}
         </>
       )}
 
-      <Counter date={date} now={now} />
-      {isSet && <Milestones date={date} label={label} now={now} />}
+      <Counter date={shownDate} now={now} />
+      {isSet && <Milestones date={shownDate} label={shownLabel} now={now} />}
     </Layout>
   );
+};
+
+// Every timer starts clean, without the open form or the draft of the last one
+export default function Page(props: Props) {
+  return <Home key={`${props.timestamp}-${props.label}`} {...props} />;
 }

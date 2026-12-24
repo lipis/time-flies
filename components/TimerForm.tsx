@@ -4,65 +4,92 @@ import { useRouter } from "next/router";
 import { FormEvent, useState } from "react";
 import Icon from "./Icon";
 
+// What the form holds so far. There's no date until it's a whole, real one.
+export interface Draft {
+  date?: Date;
+  label: string;
+}
+
 interface Props {
   date?: Date;
   label?: string;
+  // Runs on every change, so that the page can count along
+  onChange: (draft: Draft) => void;
   onDone?: () => void;
 }
 
+interface Fields {
+  day: string;
+  month: string;
+  year: string;
+  time: string;
+  label: string;
+}
+
+const digits = (value: string) => value.replace(/\D/g, "");
+
+const findError = ({ day, month, year }: Fields) => {
+  if (!day || !month || !year) return "Fill in the day, month and year.";
+  if (year.length < 4) return "Type the whole year, like 1982.";
+  if (Number(year) === 0) return "Years start at 0001.";
+
+  const lastDay = new Date(2000, Number(month), 0);
+  lastDay.setFullYear(Number(year), Number(month), 0);
+  if (Number(day) < 1 || Number(day) > lastDay.getDate()) {
+    return `${MONTHS[Number(month) - 1]} ${year} has ${lastDay.getDate()} days.`;
+  }
+  return "";
+};
+
+const readDraft = (fields: Fields): Draft => {
+  const { day, month, year, time } = fields;
+  const label = fields.label.trim();
+  if (findError(fields)) return { label };
+
+  // No "Z" at the end, so it's read in the visitor's time zone
+  const date = new Date(
+    `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T${time || "00:00"}`
+  );
+  return { date, label };
+};
+
 // Typing a year beats scrolling a calendar back to it, which is what you'd do
 // for a birthday. The calendar is still there for dates that are close.
-const TimerForm = ({ date, label, onDone }: Props) => {
+const TimerForm = ({ date, label = "", onChange, onDone }: Props) => {
   const router = useRouter();
-  const [day, setDay] = useState(date ? String(date.getDate()) : "");
-  const [month, setMonth] = useState(date ? String(date.getMonth() + 1) : "");
-  const [year, setYear] = useState(
-    date ? String(date.getFullYear()).padStart(4, "0") : ""
-  );
-  const initialTime = date ? formatLocalTime(date) : "00:00";
-  const [time, setTime] = useState(initialTime);
-  const [hasTime, setHasTime] = useState(initialTime !== "00:00");
+  const [fields, setFields] = useState<Fields>({
+    day: date ? String(date.getDate()) : "",
+    month: date ? String(date.getMonth() + 1) : "",
+    year: date ? String(date.getFullYear()).padStart(4, "0") : "",
+    time: date ? formatLocalTime(date) : "00:00",
+    label,
+  });
+  const [hasTime, setHasTime] = useState(fields.time !== "00:00");
   const [error, setError] = useState("");
 
-  const digits = (value: string) => value.replace(/\D/g, "");
-
-  const findError = () => {
-    if (!day || !month || !year) return "Fill in the day, month and year.";
-    if (year.length < 4) return "Type the whole year, like 1982.";
-    if (Number(year) === 0) return "Years start at 0001.";
-
-    const lastDay = new Date(2000, Number(month), 0);
-    lastDay.setFullYear(Number(year), Number(month), 0);
-    if (Number(day) < 1 || Number(day) > lastDay.getDate()) {
-      return `${MONTHS[Number(month) - 1]} ${year} has ${lastDay.getDate()} days.`;
-    }
-    return "";
+  const change = (changes: Partial<Fields>) => {
+    const next = { ...fields, ...changes };
+    setFields(next);
+    // Halfway through typing is not a mistake, but February 31 is
+    const isWhole = Number(next.day) > 0 && next.month && next.year.length === 4;
+    setError(isWhole ? findError(next) : "");
+    onChange(readDraft(next));
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const message = findError();
-    setError(message);
-    if (message) return;
+    const draft = readDraft(fields);
+    setError(findError(fields));
+    if (!draft.date) return;
 
-    // No "Z" at the end, so it's read in the visitor's time zone
-    const local = new Date(
-      `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}T${
-        (hasTime && time) || "00:00"
-      }`
-    );
-    const name = String(new FormData(event.currentTarget).get("label"));
-    router.push(timerPath(local, name.trim()));
+    router.push(timerPath(draft.date, draft.label));
     onDone?.();
   };
 
   const pick = (value: string) => {
     if (!value) return;
-    const [y, m, d] = value.split("-");
-    setYear(y);
-    setMonth(String(Number(m)));
-    setDay(String(Number(d)));
-    setError("");
+    const [year, month, day] = value.split("-");
+    change({ year, month: String(Number(month)), day: String(Number(day)) });
   };
 
   return (
@@ -82,8 +109,8 @@ const TimerForm = ({ date, label, onDone }: Props) => {
             <input
               className="field"
               name="day"
-              value={day}
-              onChange={(e) => setDay(digits(e.target.value))}
+              value={fields.day}
+              onChange={(e) => change({ day: digits(e.target.value) })}
               inputMode="numeric"
               maxLength={2}
               placeholder="8"
@@ -94,10 +121,10 @@ const TimerForm = ({ date, label, onDone }: Props) => {
             Month
             <span className="relative block text-ink">
               <select
-                className={`field pr-9 ${month ? "" : "text-muted/60"}`}
+                className={`field pr-9 ${fields.month ? "" : "text-muted/60"}`}
                 name="month"
-                value={month}
-                onChange={(e) => setMonth(e.target.value)}
+                value={fields.month}
+                onChange={(e) => change({ month: e.target.value })}
               >
                 <option value="" disabled>
                   Month
@@ -118,8 +145,8 @@ const TimerForm = ({ date, label, onDone }: Props) => {
             <input
               className="field"
               name="year"
-              value={year}
-              onChange={(e) => setYear(digits(e.target.value))}
+              value={fields.year}
+              onChange={(e) => change({ year: digits(e.target.value) })}
               inputMode="numeric"
               maxLength={4}
               placeholder="1982"
@@ -136,8 +163,8 @@ const TimerForm = ({ date, label, onDone }: Props) => {
                 className="field w-36"
                 type="time"
                 name="time"
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
+                value={fields.time}
+                onChange={(e) => change({ time: e.target.value })}
               />
             </label>
           )}
@@ -186,13 +213,16 @@ const TimerForm = ({ date, label, onDone }: Props) => {
           <input
             className="field"
             name="label"
-            defaultValue={label}
+            value={fields.label}
+            onChange={(e) => change({ label: e.target.value })}
             placeholder="My life so far"
             maxLength={100}
             autoComplete="off"
           />
         </label>
-        <button className="button">Show timer</button>
+        <button className="button">
+          {date ? "Save changes" : "Create my timer"}
+        </button>
       </div>
     </form>
   );
