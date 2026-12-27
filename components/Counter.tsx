@@ -1,4 +1,7 @@
 import { UNITS } from "@/lib/timer";
+import { useTexts } from "@/lib/useTexts";
+import { formatNumber } from "@/lib/utils";
+import UnitName from "./UnitName";
 
 interface Props {
   date: Date;
@@ -6,34 +9,32 @@ interface Props {
 }
 
 const Counter = ({ date, now }: Props) => {
+  const texts = useTexts();
   const diff = Math.abs(now.getTime() - date.getTime());
 
   return (
     <dl className="counter mt-8 break-inside-avoid text-[clamp(1.35rem,7vw,3.25rem)]">
-      {UNITS.map(({ label, ms, decimals }) => {
+      {UNITS.map(({ name, ms, decimals }) => {
         const value = diff / ms;
-        const integer = Math.floor(value);
-        const fraction = value - integer;
-        // Truncate, don't round: .999 must not show as .00 before the integer ticks
-        const decimal = Math.floor(fraction * 10 ** decimals)
-          .toString()
-          .padStart(decimals, "0");
+        const { whole, decimal } = formatNumber(value, decimals, texts);
 
         return (
           <div
-            key={label}
+            key={name}
             className="flex items-baseline border-b border-line py-[0.16em] leading-tight"
           >
-            <dt className="text-sm text-muted sm:text-base">{label}</dt>
+            <dt className="text-sm text-muted sm:text-base">
+              <UnitName name={name} />
+            </dt>
             <dd
               className="flex grow items-baseline tabular-nums"
-              style={{ opacity: integer > 0 ? 1 : 0.45 + fraction * 0.55 }}
+              style={{ opacity: value >= 1 ? 1 : 0.45 + value * 0.55 }}
             >
               <span className="grow text-right font-medium tracking-tight">
-                {integer.toLocaleString("en-US")}
+                {whole}
               </span>
               <span className="w-[3.2em] text-muted">
-                <span className="text-[0.58em]">.{decimal}</span>
+                <span className="text-[0.58em]">{decimal}</span>
               </span>
             </dd>
           </div>

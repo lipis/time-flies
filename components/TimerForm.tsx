@@ -1,6 +1,8 @@
 import { Theme } from "@/lib/themes";
 import { timerPath } from "@/lib/timer";
-import { formatLocalTime, MONTHS } from "@/lib/utils";
+import { useTexts } from "@/lib/useTexts";
+import { formatLocalTime } from "@/lib/utils";
+import type { Texts } from "@/locales";
 import { useRouter } from "next/router";
 import { FormEvent, KeyboardEvent, useState } from "react";
 import Icon from "./Icon";
@@ -45,27 +47,26 @@ const daysIn = (month: number, year: number) => {
   return lastDay.getDate();
 };
 
-const findError = ({ day, month, year }: Fields) => {
-  if (!month) return "Pick a month.";
-  if (year && year.length < 4) return "Type the whole year, like 1982.";
-  if (year && Number(year) === 0) return "Years start at 0001.";
+const findError = ({ day, month, year }: Fields, { form }: Texts) => {
+  if (!month) return form.noMonth;
+  if (year && year.length < 4) return form.shortYear;
+  if (year && Number(year) === 0) return form.yearZero;
 
   // Without a year, February can have 29 days, like in 2000
   const lastDay = daysIn(Number(month), Number(year || 2000));
   if (day && (Number(day) < 1 || Number(day) > lastDay)) {
-    const name = `${MONTHS[Number(month) - 1]} ${year}`.trim();
-    return `${name} has ${lastDay} days.`;
+    return form.lastDay(Number(month) - 1, year, lastDay);
   }
   return "";
 };
 
 // Only the month is needed. Without a day it's the 1st, and without a year it's
 // the next time that date comes.
-const readDraft = (fields: Fields): Draft => {
+const readDraft = (fields: Fields, texts: Texts): Draft => {
   const { month, time } = fields;
   const day = fields.day || "1";
   const label = fields.label.trim();
-  if (findError(fields)) return { label };
+  if (findError(fields, texts)) return { label };
 
   // No "Z" at the end, so it's read in the visitor's time zone
   const inYear = (year: string) =>
@@ -89,6 +90,7 @@ const readDraft = (fields: Fields): Draft => {
 // for a birthday. The calendar is still there for dates that are close.
 const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
   const router = useRouter();
+  const texts = useTexts();
   const [fields, setFields] = useState<Fields>({
     day: date ? String(date.getDate()) : "",
     month: date ? String(date.getMonth() + 1) : "",
@@ -97,9 +99,10 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
     label,
   });
   const [hasTime, setHasTime] = useState(fields.time !== "00:00");
-  const [error, setError] = useState("");
+  const [showError, setShowError] = useState(false);
   // The date that the fields add up to, to show the parts that were left out
   const [result, setResult] = useState(date);
+  const error = showError && findError(fields, texts);
 
   const change = (changes: Partial<Fields>) => {
     const next = { ...fields, ...changes };
@@ -109,16 +112,16 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
       !next.month ||
       Number(next.day || 1) === 0 ||
       (next.year !== "" && next.year.length < 4);
-    setError(isTyping ? "" : findError(next));
-    const draft = readDraft(next);
+    setShowError(!isTyping);
+    const draft = readDraft(next, texts);
     setResult(draft.date);
     onChange(draft);
   };
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const draft = readDraft(fields);
-    setError(findError(fields));
+    const draft = readDraft(fields, texts);
+    setShowError(true);
     if (!draft.date) return;
 
     router.push(timerPath(draft.date, draft.label, theme));
@@ -162,9 +165,9 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
           className="grid w-full grid-cols-[4rem_1fr_5.5rem] gap-2 sm:w-auto sm:grid-cols-[4rem_10rem_5.5rem]"
           aria-describedby={error ? "date-error" : undefined}
         >
-          <legend className="sr-only">Date</legend>
+          <legend className="sr-only">{texts.form.date}</legend>
           <label>
-            Day
+            {texts.form.day}
             <input
               className="field"
               name="day"
@@ -182,7 +185,7 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
             />
           </label>
           <label>
-            Month
+            {texts.form.month}
             <span className="relative block text-ink">
               <select
                 className={`field pr-9 ${fields.month ? "" : "text-muted/60"}`}
@@ -191,9 +194,9 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
                 onChange={(e) => change({ month: e.target.value })}
               >
                 <option value="" disabled>
-                  Month
+                  {texts.form.month}
                 </option>
-                {MONTHS.map((name, i) => (
+                {texts.months.map((name, i) => (
                   <option key={name} value={i + 1} className="text-ink">
                     {name}
                   </option>
@@ -205,7 +208,7 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
             </span>
           </label>
           <label>
-            Year
+            {texts.form.year}
             <input
               className="field"
               name="year"
@@ -227,7 +230,7 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
         <div className="flex flex-wrap items-end gap-2">
           {hasTime && (
             <label>
-              Your local time
+              {texts.form.time}
               <input
                 className="field w-36"
                 type="time"
@@ -240,11 +243,11 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
           {/* The real date input is on top, invisible, so that a tap opens it */}
           <span className="chip relative h-12 focus-within:border-accent">
             <Icon name="calendar" />
-            Calendar
+            {texts.form.calendar}
             <input
               className="absolute inset-0 size-full cursor-pointer opacity-0"
               type="date"
-              aria-label="Pick from a calendar"
+              aria-label={texts.form.pickDate}
               min="0001-01-02"
               max="9999-12-30"
               onChange={(e) => pick(e.target.value)}
@@ -264,7 +267,7 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
               onClick={() => setHasTime(true)}
             >
               <Icon name="clock" />
-              Add time
+              {texts.form.addTime}
             </button>
           )}
         </div>
@@ -278,19 +281,19 @@ const TimerForm = ({ date, label = "", theme, onChange, onDone }: Props) => {
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:gap-2">
         <label className="grow">
-          Label (optional)
+          {texts.form.label}
           <input
             className="field"
             name="label"
             value={fields.label}
             onChange={(e) => change({ label: e.target.value })}
-            placeholder="My life so far"
+            placeholder={texts.form.labelExample}
             maxLength={100}
             autoComplete="off"
           />
         </label>
         <button className="button">
-          {date ? "Save changes" : "Create my timer"}
+          {date ? texts.form.save : texts.form.create}
         </button>
       </div>
     </form>

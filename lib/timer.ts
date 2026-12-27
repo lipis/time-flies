@@ -1,5 +1,6 @@
+import type { Texts, Unit } from "@/locales";
 import { isTheme, Theme } from "./themes";
-import { formatUTCDate, formatUTCTime } from "./utils";
+import { formatUTCTime, utcDate } from "./utils";
 
 export const SITE_URL = "https://time-flies.lipis.dev";
 
@@ -12,14 +13,14 @@ export const YEAR = 365.25 * DAY;
 const MONTH = YEAR / 12;
 
 // Slower units get more decimals, so that every row keeps moving
-export const UNITS = [
-  { label: "seconds", ms: SECOND, decimals: 2 },
-  { label: "minutes", ms: MINUTE, decimals: 3 },
-  { label: "hours", ms: HOUR, decimals: 4 },
-  { label: "days", ms: DAY, decimals: 5 },
-  { label: "weeks", ms: WEEK, decimals: 6 },
-  { label: "months", ms: MONTH, decimals: 7 },
-  { label: "years", ms: YEAR, decimals: 8 },
+export const UNITS: { name: Unit; ms: number; decimals: number }[] = [
+  { name: "seconds", ms: SECOND, decimals: 2 },
+  { name: "minutes", ms: MINUTE, decimals: 3 },
+  { name: "hours", ms: HOUR, decimals: 4 },
+  { name: "days", ms: DAY, decimals: 5 },
+  { name: "weeks", ms: WEEK, decimals: 6 },
+  { name: "months", ms: MONTH, decimals: 7 },
+  { name: "years", ms: YEAR, decimals: 8 },
 ];
 
 type Query = Record<string, string | string[] | undefined>;
@@ -73,10 +74,11 @@ export const timerPath = (
 
 // For link previews, where nobody's time zone is known. New Year in Athens is
 // still December 31 in UTC, so the date alone would look wrong.
-export const describeTimer = (date: Date, now: Date) => {
+export const describeTimer = (date: Date, now: Date, texts: Texts) => {
   const time = formatUTCTime(date);
-  return `${date > now ? "Until" : "Since"} ${formatUTCDate(date)}${
-    time === "00:00" ? "" : ` at ${time} UTC`
+  const day = texts.formatDateAfter(utcDate(date));
+  return `${date > now ? texts.until : texts.since} ${
+    time === "00:00" ? day : `${texts.addTime(day, time)} UTC`
   }`;
 };
 
@@ -87,18 +89,22 @@ export interface Milestone {
 
 // The next round number in each exact unit, soonest first: 16,239 days makes
 // 17,000 days the next one. Months and years are averages, so they are left out.
-export const nextMilestones = (date: Date, now: Date): Milestone[] => {
+export const nextMilestones = (
+  date: Date,
+  now: Date,
+  texts: Texts
+): Milestone[] => {
   const elapsed = now.getTime() - date.getTime();
   if (elapsed < 0) return [];
 
   return UNITS.slice(0, 5)
-    .map(({ label, ms }) => {
+    .map(({ name, ms }) => {
       const value = elapsed / ms;
       const digits = Math.floor(value).toString().length;
       const step = Math.max(10, 10 ** (digits - 2));
       const next = (Math.floor(value / step) + 1) * step;
       return {
-        title: `${next.toLocaleString("en-US")} ${label}`,
+        title: `${next.toLocaleString(texts.numbers)} ${texts.units[name].many}`,
         date: new Date(date.getTime() + next * ms),
       };
     })

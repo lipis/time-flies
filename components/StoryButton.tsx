@@ -1,13 +1,10 @@
-import {
-  ALL_UNITS,
-  drawStory,
-  STORY_HEIGHT,
-  STORY_WIDTH,
-} from "@/lib/story";
+import { drawStory, Story, STORY_HEIGHT, STORY_WIDTH } from "@/lib/story";
 import { Theme } from "@/lib/themes";
 import { UNITS } from "@/lib/timer";
+import { useTexts } from "@/lib/useTexts";
 import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
+import UnitName from "./UnitName";
 
 // Phones can hand a picture straight to Instagram, most computers can't
 const canShareImages = () =>
@@ -33,9 +30,10 @@ const Snapshot = ({
   moment,
   onClose,
 }: SnapshotProps) => {
+  const texts = useTexts();
   const dialog = useRef<HTMLDialogElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
-  const [unit, setUnit] = useState(ALL_UNITS);
+  const [unit, setUnit] = useState<Story["unit"]>("all");
   const [file, setFile] = useState<File | null>(null);
   const [canShare] = useState(canShareImages);
 
@@ -67,6 +65,7 @@ const Snapshot = ({
         moment,
         unit,
         theme,
+        texts,
       });
       if (stale) return;
       element.toBlob((blob) => {
@@ -79,7 +78,7 @@ const Snapshot = ({
     return () => {
       stale = true;
     };
-  }, [date, label, moment, unit, theme]);
+  }, [date, label, moment, unit, theme, texts]);
 
   const share = async () => {
     if (!file) return;
@@ -116,39 +115,37 @@ const Snapshot = ({
           ref={canvas}
           width={STORY_WIDTH}
           height={STORY_HEIGHT}
-          className="mx-auto h-[clamp(9rem,calc(100dvh-27.5rem),30rem)] rounded-2xl outline outline-line sm:h-[min(75dvh,32rem)]"
+          className="mx-auto h-[clamp(9rem,calc(100dvh-28rem),30rem)] rounded-2xl outline outline-line sm:h-[min(75dvh,32rem)]"
           role="img"
-          aria-label="Preview of your story"
+          aria-label={texts.story.preview}
         />
         <div className="flex flex-col justify-center">
           <h2 id="story-title" className="text-2xl font-bold tracking-tight">
-            Your story
+            {texts.story.title}
           </h2>
           <p className="mt-1 text-pretty text-muted">
-            {canShare
-              ? "This exact moment, ready to post. Tap Share and pick Instagram."
-              : "This exact moment, ready to post. Save it and add it to your story."}
+            {canShare ? texts.story.howToShare : texts.story.howToSave}
           </p>
           <div
             className="mt-4 flex flex-wrap gap-1.5"
             role="group"
-            aria-label="Numbers to show"
+            aria-label={texts.story.numbers}
           >
-            {[ALL_UNITS, ...UNITS.map((u) => u.label)].map((name) => (
+            {(["all", ...UNITS.map((u) => u.name)] as const).map((name) => (
               <button
                 key={name}
                 className="chip h-9 px-3 aria-pressed:border-accent aria-pressed:text-accent"
                 aria-pressed={name === unit}
                 onClick={() => setUnit(name)}
               >
-                {name}
+                {name === "all" ? texts.story.all : <UnitName name={name} />}
               </button>
             ))}
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
             {canShare && (
               <button className="button grow" onClick={share} disabled={!file}>
-                Share
+                {texts.share.share}
               </button>
             )}
             <button
@@ -156,13 +153,13 @@ const Snapshot = ({
               onClick={save}
               disabled={!file}
             >
-              Save image
+              {texts.story.save}
             </button>
             <button
               className="chip h-12 grow justify-center"
               onClick={() => dialog.current?.close()}
             >
-              Close
+              {texts.story.close}
             </button>
           </div>
         </div>
@@ -172,13 +169,14 @@ const Snapshot = ({
 };
 
 const StoryButton = ({ date, label, theme }: Props) => {
+  const texts = useTexts();
   const [moment, setMoment] = useState<Date | null>(null);
 
   return (
     <>
       <button className="chip" onClick={() => setMoment(new Date())}>
         <Icon name="story" />
-        Story
+        {texts.story.button}
       </button>
       {moment && (
         <Snapshot

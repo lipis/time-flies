@@ -1,8 +1,15 @@
 import { MARK_PATH } from "@/components/Mark";
+import type { Texts, Unit } from "@/locales";
 import { scene, terminalWindow } from "./art";
 import { PALETTES, Theme } from "./themes";
 import { UNITS } from "./timer";
-import { formatISODate, formatLocalDate, formatLocalTime } from "./utils";
+import {
+  formatISODate,
+  formatLocalTime,
+  formatMoment,
+  formatNumber,
+  localDate,
+} from "./utils";
 
 export const STORY_WIDTH = 1080;
 export const STORY_HEIGHT = 1920;
@@ -17,12 +24,11 @@ export interface Story {
   date: Date;
   label: string;
   moment: Date;
-  // One of the units, for a big number, or ALL_UNITS to show them all alike
-  unit: string;
+  // One of the units, for a big number, or all of them alike
+  unit: Unit | "all";
   theme: Theme;
+  texts: Texts;
 }
-
-export const ALL_UNITS = "all";
 
 const wrap = (
   ctx: CanvasRenderingContext2D,
@@ -91,7 +97,7 @@ const loadScene = async (theme: Theme, direction: "since" | "until") => {
 export const drawStory = async (
   ctx: CanvasRenderingContext2D,
   fontFamily: string,
-  { date, label, moment, unit, theme }: Story
+  { date, label, moment, unit, theme, texts }: Story
 ) => {
   const direction = date > moment ? "until" : "since";
   const palette = PALETTES[theme];
@@ -99,9 +105,14 @@ export const drawStory = async (
   const accent = palette[direction];
   const picture = await loadScene(theme, direction);
   const diff = Math.abs(moment.getTime() - date.getTime());
-  const main = UNITS.find((u) => u.label === unit);
+  const main = UNITS.find((u) => u.name === unit);
   const font = (weight: number, size: number) => {
     ctx.font = `${weight} ${size}px ${fontFamily}`;
+  };
+  // Smaller only when the line is too long, which depends on the language
+  const fit = (weight: number, size: number, text: string) => {
+    font(weight, size);
+    return size * Math.min(1, TEXT_WIDTH / ctx.measureText(text).width);
   };
 
   ctx.textBaseline = "alphabetic";
@@ -155,11 +166,11 @@ export const drawStory = async (
 
   let titleSize = 84;
   font(700, titleSize);
-  let title = wrap(ctx, label || "Time flies", 2);
+  let title = wrap(ctx, label || texts.home.untitled, 2);
   if (title.some((line) => line.endsWith("…"))) {
     titleSize = 62;
     font(700, titleSize);
-    title = wrap(ctx, label, 2);
+    title = wrap(ctx, label || texts.home.untitled, 2);
   }
   y += 120;
   title.forEach((line, i) => {
@@ -167,9 +178,10 @@ export const drawStory = async (
     ctx.fillText(line, MARGIN, y);
   });
 
+  const day = texts.formatDateAfter(localDate(date));
   if (main) {
     const count = Math.floor(diff / main.ms);
-    const number = count.toLocaleString("en-US");
+    const number = count.toLocaleString(texts.numbers);
     font(700, 100);
     const size = Math.min(
       300,
@@ -184,39 +196,32 @@ export const drawStory = async (
     // Clear of the commas, which hang below the line
     y += 52 + size * 0.17;
     ctx.fillStyle = ink;
-    font(500, 46);
-    const name = count === 1 ? main.label.slice(0, -1) : main.label;
-    ctx.fillText(`${name} ${direction} ${formatLocalDate(date)}`, MARGIN, y);
+    const name = texts.units[main.name][count === 1 ? "one" : "many"];
+    const line = `${name} ${texts[direction].toLowerCase()} ${day}`;
+    font(500, fit(500, 46, line));
+    ctx.fillText(line, MARGIN, y);
   } else {
     y += 82;
-    const word = direction === "until" ? "Until " : "Since ";
+    const word = `${texts[direction]} `;
+    const line = texts.addTime(day, formatLocalTime(date));
+    const lineSize = fit(700, 46, word + line);
     ctx.fillStyle = accent;
-    font(700, 46);
+    font(700, lineSize);
     ctx.fillText(word, MARGIN, y);
     const wordWidth = ctx.measureText(word).width;
     ctx.fillStyle = ink;
-    font(500, 46);
-    ctx.fillText(
-      `${formatLocalDate(date)} at ${formatLocalTime(date)}`,
-      MARGIN + wordWidth,
-      y
-    );
+    font(500, lineSize);
+    ctx.fillText(line, MARGIN + wordWidth, y);
   }
 
   // The rest of the units, or all of them, lined up on the decimal point
-  const rows = UNITS.map(({ label: name, ms, decimals }, i) => {
-    const value = diff / ms;
-    const integer = Math.floor(value);
-    return {
-      name,
-      integer,
-      whole: integer.toLocaleString("en-US"),
-      decimal: `.${Math.floor((value - integer) * 10 ** decimals)
-        .toString()
-        .padStart(decimals, "0")}`,
-      color: palette.ramp[direction][i],
-    };
-  }).filter((row) => row.name !== unit);
+  const rows = UNITS.map(({ name, ms, decimals }, i) => ({
+    name: texts.units[name].many,
+    isMain: name === unit,
+    isZero: diff < ms,
+    ...formatNumber(diff / ms, decimals, texts),
+    color: palette.ramp[direction][i],
+  })).filter((row) => !row.isMain);
 
   const labelSize = main ? 32 : 36;
   const wholeFont = (size: number) => font(700, size);
@@ -249,7 +254,7 @@ export const drawStory = async (
     font(500, labelSize);
     ctx.fillText(row.name, MARGIN, baseline);
 
-    ctx.globalAlpha = row.integer > 0 ? 1 : 0.55;
+    ctx.globalAlpha = row.isZero ? 0.55 : 1;
     ctx.fillStyle = row.color;
     wholeFont(size);
     const x = pointX - drawDigits(ctx, row.whole);
@@ -263,7 +268,7 @@ export const drawStory = async (
   ctx.fillStyle = muted;
   font(500, 32);
   ctx.fillText(
-    `Captured ${formatLocalDate(moment)} at ${formatLocalTime(moment)}`,
+    texts.story.captured(formatMoment(moment, texts)),
     MARGIN,
     SAFE_BOTTOM
   );

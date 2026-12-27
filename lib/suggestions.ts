@@ -1,3 +1,5 @@
+import type { Texts } from "@/locales";
+import type { Holiday } from "@/locales/en";
 import { DAY, HOUR, MINUTE, YEAR } from "./timer";
 
 export interface Suggestion {
@@ -8,16 +10,37 @@ export interface Suggestion {
 const FRIDAY = 5;
 
 // Orthodox Easter, by Meeus's Julian algorithm. The 13 days between the two
-// calendars are right from 1900 to 2099.
-const greekEaster = (year: number) => {
+// calendars are right from 1900 to 2099. The day can be after the end of the
+// month or before its start, and JavaScript counts on from there.
+const greekEaster = (year: number, daysAfter = 0) => {
   const d = (19 * (year % 19) + 15) % 30;
   const e = (2 * (year % 4) + 4 * (year % 7) - d + 34) % 7;
   const n = d + e + 114;
-  return { month: Math.floor(n / 31) - 1, day: (n % 31) + 1 + 13 };
+  return [Math.floor(n / 31) - 1, (n % 31) + 1 + 13 + daysAfter];
+};
+
+// The month, from 0, and the day
+const HOLIDAYS: Record<Holiday, (year: number) => number[]> = {
+  newYear: () => [0, 1],
+  valentine: () => [1, 14],
+  cleanMonday: (year) => greekEaster(year, -48),
+  piDay: () => [2, 14],
+  greekRevolution: () => [2, 25],
+  greekEaster: (year) => greekEaster(year),
+  mayDay: () => [4, 1],
+  starWars: () => [4, 4],
+  assumption: () => [7, 15],
+  ohiDay: () => [9, 28],
+  halloween: () => [9, 31],
+  christmas: () => [11, 25],
 };
 
 // The server doesn't know the visitor's time zone, so it works in UTC
-export const getSuggestions = (now: Date, isLocal: boolean) => {
+export const getSuggestions = (
+  now: Date,
+  isLocal: boolean,
+  { suggestions: texts }: Texts
+) => {
   const at = (year: number, month: number, day: number, hours = 0) =>
     isLocal
       ? new Date(year, month, day, hours)
@@ -33,51 +56,55 @@ export const getSuggestions = (now: Date, isLocal: boolean) => {
   const isWeekend = weekday === 0 || friday <= now;
   const week: Suggestion = isWeekend
     ? {
-        label: "Monday morning",
+        label: texts.monday,
         date: at(year, month, day + ((8 - weekday) % 7), 9),
       }
-    : { label: "The weekend", date: friday };
+    : { label: texts.weekend, date: friday };
 
-  const fridays13 = Array.from({ length: 15 }, (_, i) => month + i)
-    .filter((m) => new Date(Date.UTC(year, m, 13)).getUTCDay() === FRIDAY)
-    .map((m) => ({ label: "Friday the 13th", date: at(year, m, 13) }));
+  const { weekday: unluckyWeekday, label: unlucky } = texts.unlucky;
+  const unluckyDays = Array.from({ length: 15 }, (_, i) => month + i)
+    .filter(
+      (m) => new Date(Date.UTC(year, m, 13)).getUTCDay() === unluckyWeekday
+    )
+    .map((m) => ({ label: unlucky, date: at(year, m, 13) }));
 
   const holidays = [year, year + 1]
-    .flatMap((y): Suggestion[] => {
-      const easter = greekEaster(y);
-      return [
-        { label: `New Year ${y}`, date: at(y, 0, 1) },
-        { label: "Valentine's Day", date: at(y, 1, 14) },
-        { label: "Pi Day", date: at(y, 2, 14) },
-        { label: "Greek Easter", date: at(y, easter.month, easter.day) },
-        { label: "Star Wars Day", date: at(y, 4, 4) },
-        { label: "Halloween", date: at(y, 9, 31) },
-        { label: "Christmas", date: at(y, 11, 25) },
-      ];
-    })
-    .concat(fridays13)
+    .flatMap((y) =>
+      (Object.keys(HOLIDAYS) as Holiday[]).flatMap((name): Suggestion[] => {
+        const label = texts.holidays[name];
+        if (!label) return [];
+        const [month, day] = HOLIDAYS[name](y);
+        return [
+          {
+            label: name === "newYear" ? `${label} ${y}` : label,
+            date: at(y, month, day),
+          },
+        ];
+      })
+    )
+    .concat(unluckyDays)
     .filter(isAhead)
     .sort((a, b) => a.date.getTime() - b.date.getTime());
 
   const future = [
-    { label: "Total solar eclipse", date: new Date("2027-08-02T10:07Z") },
-    { label: "Los Angeles Olympics", date: at(2028, 6, 14) },
-    { label: "Asteroid Apophis flyby", date: new Date("2029-04-13T21:46Z") },
-    { label: "Year 2038 bug", date: new Date("2038-01-19T03:14Z") },
-    { label: "Halley's Comet", date: at(2061, 6, 28) },
+    { label: texts.eclipse, date: new Date("2027-08-02T10:07Z") },
+    { label: texts.olympics, date: at(2028, 6, 14) },
+    { label: texts.apophis, date: new Date("2029-04-13T21:46Z") },
+    { label: texts.year2038, date: new Date("2038-01-19T03:14Z") },
+    { label: texts.halley, date: at(2061, 6, 28) },
   ].filter(isAhead);
 
   const past = [
-    { label: "Moon landing", date: new Date("1969-07-20T20:17Z") },
+    { label: texts.moon, date: new Date("1969-07-20T20:17Z") },
     // The final whistle, about 1 hour 50 minutes after the 18:45 kick-off
-    { label: "Greece wins Euro 2004", date: new Date("2004-07-04T20:35Z") },
-    { label: "ChatGPT", date: at(2022, 10, 30) },
-    { label: "Fall of the Berlin Wall", date: at(1989, 10, 9) },
-    { label: "First YouTube video", date: new Date("2005-04-24T03:31Z") },
-    { label: "Voyager 1 launch", date: new Date("1977-09-05T12:56Z") },
-    { label: "First iPhone", date: at(2007, 0, 9) },
-    { label: "Unix time zero", date: new Date("1970-01-01T00:00Z") },
-    { label: "Perseverance on Mars", date: new Date("2021-02-18T20:55Z") },
+    { label: texts.euro2004, date: new Date("2004-07-04T20:35Z") },
+    { label: texts.chatGPT, date: at(2022, 10, 30) },
+    { label: texts.berlin, date: at(1989, 10, 9) },
+    { label: texts.youTube, date: new Date("2005-04-24T03:31Z") },
+    { label: texts.voyager, date: new Date("1977-09-05T12:56Z") },
+    { label: texts.iPhone, date: at(2007, 0, 9) },
+    { label: texts.unix, date: new Date("1970-01-01T00:00Z") },
+    { label: texts.perseverance, date: new Date("2021-02-18T20:55Z") },
   ];
 
   // Something new every day, and the same for the server and the browser
@@ -97,7 +124,11 @@ export const getSuggestions = (now: Date, isLocal: boolean) => {
 };
 
 // "in 7 days" or "57 years ago", in the biggest unit that has at least two
-export const describeDistance = (date: Date, now: Date) => {
+export const describeDistance = (
+  date: Date,
+  now: Date,
+  { units, distance }: Texts
+) => {
   const diff = Math.abs(date.getTime() - now.getTime());
   const [ms, unit] =
     [
@@ -106,7 +137,8 @@ export const describeDistance = (date: Date, now: Date) => {
       [HOUR, "hours"] as const,
     ].find(([ms]) => diff >= 2 * ms) ?? ([MINUTE, "minutes"] as const);
   const value = Math.floor(diff / ms);
-  const text =
-    value < 1 ? "a moment" : value === 1 ? `1 ${unit.slice(0, -1)}` : `${value} ${unit}`;
-  return date > now ? `in ${text}` : `${text} ago`;
+  const isAhead = date > now;
+  if (value < 1) return isAhead ? distance.soon : distance.justNow;
+  const amount = `${value} ${units[unit][value === 1 ? "one" : "many"]}`;
+  return isAhead ? distance.ahead(amount) : distance.ago(amount);
 };

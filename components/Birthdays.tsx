@@ -1,7 +1,9 @@
 import { timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
-import { formatShortDate } from "@/lib/utils";
+import { useTexts } from "@/lib/useTexts";
+import { utcDate } from "@/lib/utils";
 import Link from "next/link";
+import { ReactNode } from "react";
 
 interface Props {
   people: {
@@ -32,7 +34,30 @@ const nextBirthday = (born: Date, today: Date) => {
   };
 };
 
+interface CellProps {
+  children: ReactNode;
+  href: string;
+  className?: string;
+}
+
+// Every cell has a link over it, so that the whole row is one, also for opening
+// it in a new tab. Stretching a single link over a table row doesn't work in
+// Safari before 2026. For keyboards and screen readers the link is the name.
+const Cell = ({ children, href, className = "" }: CellProps) => (
+  <td className={`relative ${className}`}>
+    {children}
+    <Link
+      className="absolute inset-0"
+      href={href}
+      tabIndex={-1}
+      aria-hidden="true"
+    />
+  </td>
+);
+
 const Birthdays = ({ people }: Props) => {
+  const texts = useTexts();
+  const { birthdays } = texts;
   const hydrated = useHydrated();
   const today = new Date();
 
@@ -43,6 +68,7 @@ const Birthdays = ({ people }: Props) => {
         name,
         utc,
         born,
+        href: timerPath(born, name),
         next: hydrated ? nextBirthday(born, today) : null,
       };
     })
@@ -51,34 +77,43 @@ const Birthdays = ({ people }: Props) => {
   const soonest = Math.min(...rows.map((row) => row.next?.days ?? Infinity));
 
   return (
-    <table className="mt-4 w-full tabular-nums">
+    <table className="mt-4 w-full tabular-nums max-[22.5rem]:text-sm">
       <thead className="text-sm text-muted">
-        <tr className="border-b border-line text-left *:py-2 *:font-normal">
-          <th>Name</th>
-          <th>Born</th>
+        <tr className="border-b border-line text-left *:py-2 *:font-normal *:not-first:pl-1.5">
+          <th>{birthdays.name}</th>
+          <th>{birthdays.born}</th>
           <th className="hidden sm:table-cell">UTC</th>
-          <th className="text-right">Turns</th>
-          <th className="text-right">In</th>
+          <th className="text-right">{birthdays.turns}</th>
+          <th className="text-right">
+            {/* On a phone the days are in the title, so that a row is one line */}
+            <span className="capitalize sm:hidden">{texts.units.days.many}</span>
+            <span className="hidden sm:inline">{birthdays.in}</span>
+          </th>
         </tr>
       </thead>
       <tbody>
-        {rows.map(({ name, utc, born, next }) => (
+        {rows.map(({ name, utc, born, href, next }) => (
           <tr
             key={`${name}-${born.getTime()}`}
-            className="break-inside-avoid border-b border-line *:py-2.5"
+            className="group break-inside-avoid border-b border-line transition-colors *:py-2.5 *:not-first:pl-1.5 hover:bg-field active:bg-field"
           >
-            <td>
+            <td className="relative">
               <Link
-                className="font-medium underline decoration-line decoration-2 underline-offset-4 hover:decoration-accent"
-                href={timerPath(born, name)}
+                className="font-medium underline decoration-line decoration-2 underline-offset-4 group-hover:decoration-accent after:absolute after:inset-0"
+                href={href}
               >
                 {name}
               </Link>
             </td>
-            <td>{formatShortDate(born)}</td>
-            <td className="hidden text-muted sm:table-cell">{utc}</td>
-            <td className="text-right">{next?.age}</td>
-            <td
+            <Cell href={href}>{texts.formatShortDate(utcDate(born))}</Cell>
+            <Cell href={href} className="hidden text-muted sm:table-cell">
+              {utc}
+            </Cell>
+            <Cell href={href} className="text-right">
+              {next?.age}
+            </Cell>
+            <Cell
+              href={href}
               className={`text-right ${
                 next?.days === soonest
                   ? "font-semibold text-accent"
@@ -86,10 +121,18 @@ const Birthdays = ({ people }: Props) => {
               }`}
             >
               {next &&
-                (next.days === 0
-                  ? "today 🎉"
-                  : `${next.days} ${next.days === 1 ? "day" : "days"}`)}
-            </td>
+                (next.days === 0 ? (
+                  `${birthdays.today} 🎉`
+                ) : (
+                  <>
+                    {next.days}
+                    <span className="hidden sm:inline">
+                      {" "}
+                      {texts.units.days[next.days === 1 ? "one" : "many"]}
+                    </span>
+                  </>
+                ))}
+            </Cell>
           </tr>
         ))}
       </tbody>
