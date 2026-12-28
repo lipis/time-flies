@@ -96,6 +96,20 @@ body {
     @apply h-12 cursor-pointer rounded-xl bg-ink px-6 text-base font-semibold text-paper transition-opacity hover:opacity-85 disabled:opacity-50;
   }
 
+  /* As large as the longest word allows. A letter is about 0.6 of the size. */
+  .title {
+    --largest: 3rem;
+    font-size: clamp(
+      1.5rem,
+      (min(100vw, 48rem) - 2.5rem) / (var(--longest) * 0.6),
+      var(--largest)
+    );
+
+    @variant sm {
+      --largest: 4.5rem;
+    }
+  }
+
   /* Smaller actions, like Edit and Share */
   .chip {
     @apply inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border border-line bg-field px-3.5 text-sm font-medium text-ink transition hover:border-accent hover:text-accent active:scale-97;

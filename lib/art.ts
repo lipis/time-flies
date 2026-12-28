@@ -191,7 +191,7 @@ const launchDay = (direction: Direction, width: number, height: number) => {
   }
 
   const scale = isTall ? 2.1 : 2.6;
-  const rocketX = width * (isTall ? 0.72 : 0.84) - 30 * scale;
+  const rocketX = width * (isTall ? 0.72 : 0.9) - 30 * scale;
   const rocketY = isTall ? height - 330 : height / 2 - 65 * scale;
   return night + glow + place(ROCKET, rocketX, rocketY, scale, isTall ? 0 : 8);
 };

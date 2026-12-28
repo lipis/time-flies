@@ -1,5 +1,6 @@
 import Birthdays from "@/components/Birthdays";
 import Layout from "@/components/Layout";
+import { useTexts } from "@/lib/useTexts";
 import Head from "next/head";
 
 const poures = [
@@ -39,8 +40,10 @@ const kids = [
 ];
 
 export default function Poures() {
+  const { birthdays } = useTexts();
+
   return (
-    <Layout>
+    <Layout path="/poures">
       <Head>
         <title>Poures Clan · Time Flies</title>
       </Head>
@@ -48,19 +51,19 @@ export default function Poures() {
         Poures Clan
       </h1>
       <p className="mt-3 text-muted">
-        Click on a name to see it in your local time, or{" "}
+        {birthdays.howTo}, {birthdays.or}{" "}
         <a
           className="text-button"
           href="https://github.com/lipis/time-flies/blob/main/pages/poures.tsx"
         >
-          edit the list on GitHub
+          {birthdays.edit}
         </a>
         .
       </p>
       <Birthdays people={poures} />
 
       <h2 className="mt-14 text-2xl font-bold tracking-tight sm:text-3xl">
-        Kids
+        {birthdays.kids}
       </h2>
       <Birthdays people={kids} />
     </Layout>

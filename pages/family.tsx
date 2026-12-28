@@ -1,5 +1,6 @@
 import Birthdays from "@/components/Birthdays";
 import Layout from "@/components/Layout";
+import { useTexts } from "@/lib/useTexts";
 import Head from "next/head";
 
 const family = [
@@ -14,15 +15,17 @@ const family = [
 ];
 
 export default function Family() {
+  const { birthdays } = useTexts();
+
   return (
-    <Layout>
+    <Layout path="/family">
       <Head>
-        <title>Family · Time Flies</title>
+        <title>{`${birthdays.family} · Time Flies`}</title>
       </Head>
-      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">Family</h1>
-      <p className="mt-3 text-muted">
-        Πατήστε πάνω στο όνομα για να το δείτε στην τοπική σας ώρα.
-      </p>
+      <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">
+        {birthdays.family}
+      </h1>
+      <p className="mt-3 text-muted">{birthdays.howTo}.</p>
       <Birthdays people={family} />
     </Layout>
   );

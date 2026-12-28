@@ -2,6 +2,8 @@ import Icon from "./Icon";
 import { Theme } from "@/lib/themes";
 import { timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
+import { useLocale } from "@/lib/useTexts";
+import { localizePath, TEXTS } from "@/locales";
 import { useEffect, useState } from "react";
 
 interface Props {
@@ -11,6 +13,8 @@ interface Props {
 }
 
 const ShareButtons = ({ date, label, theme }: Props) => {
+  const locale = useLocale();
+  const texts = TEXTS[locale].share;
   // navigator only exists in the browser
   const canShare = useHydrated() && "share" in navigator;
   const [copied, setCopied] = useState(false);
@@ -22,7 +26,8 @@ const ShareButtons = ({ date, label, theme }: Props) => {
     return () => clearTimeout(timeout);
   }, [copied]);
 
-  const url = () => `${window.location.origin}${timerPath(date, label, theme)}`;
+  const url = () =>
+    window.location.origin + localizePath(timerPath(date, label, theme), locale);
 
   const copy = async () => {
     try {
@@ -48,20 +53,20 @@ const ShareButtons = ({ date, label, theme }: Props) => {
         <Icon name={copied ? "check" : "link"} />
         {/* As wide as the longer text, so nothing moves when it changes */}
         <span className="grid text-left *:[grid-area:1/1]">
-          <span className={copied ? "invisible" : ""}>Copy link</span>
-          <span aria-live="polite">{copied && "Copied!"}</span>
+          <span className={copied ? "invisible" : ""}>{texts.copy}</span>
+          <span aria-live="polite">{copied && texts.copied}</span>
         </span>
       </button>
       {canShare && (
         <button className="chip" onClick={share}>
           <Icon name="share" />
-          Share
+          {texts.share}
         </button>
       )}
       {showLink && (
         <input
           className="field basis-full"
-          aria-label="Link to this timer"
+          aria-label={texts.link}
           value={url()}
           onFocus={(e) => e.target.select()}
           autoFocus

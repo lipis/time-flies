@@ -8,6 +8,7 @@ import StoryButton from "@/components/StoryButton";
 import Suggestions from "@/components/Suggestions";
 import ThemePicker from "@/components/ThemePicker";
 import TimerForm, { Draft } from "@/components/TimerForm";
+import Title from "@/components/Title";
 import { Theme } from "@/lib/themes";
 import {
   describeTimer,
@@ -17,13 +18,16 @@ import {
   timerPath,
 } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
+import { useLocale } from "@/lib/useTexts";
 import {
   formatISODate,
-  formatLocalDate,
   formatLocalTime,
-  formatUTCDate,
+  formatMoment,
   formatUTCTime,
+  localDate,
+  utcDate,
 } from "@/lib/utils";
+import { LOCALES, localizePath, TEXTS } from "@/locales";
 import { GetServerSideProps } from "next";
 import Head from "next/head";
 import { useRouter } from "next/router";
@@ -57,6 +61,8 @@ export const getServerSideProps: GetServerSideProps<Props> = async ({
 
 const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
   const router = useRouter();
+  const locale = useLocale();
+  const texts = TEXTS[locale];
   const date = useMemo(() => new Date(timestamp), [timestamp]);
   const [now, setNow] = useState(() => new Date(serverNow));
   const [editing, setEditing] = useState(false);
@@ -80,12 +86,11 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
     setDraft({ date: next.date ?? draft?.date, label: next.label });
 
   const direction = shownDate > now ? "until" : "since";
-  const directionLabel = direction === "until" ? "Until" : "Since";
 
   const title = label ? `${label} · Time Flies` : "Time Flies";
   const description = isSet
-    ? `${describeTimer(date, now)}, counted in seconds, minutes, hours, days, weeks, months and years.`
-    : "Pick any date and see how much time has passed, or how much is left.";
+    ? texts.home.descriptionOf(describeTimer(date, now, texts))
+    : texts.home.description;
   const pathIn = (theme: Theme) =>
     isSet ? timerPath(date, label, theme) : homePath(theme);
   const path = pathIn(theme);
@@ -96,22 +101,38 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
     router.replace(pathIn(next), undefined, { shallow: true, scroll: false });
   };
 
-  const image = `${SITE_URL}/api/og${path.slice(1)}`;
+  // The image isn't a page, so its language is one more parameter
+  const imageQuery = [path.slice(2), `lang=${locale}`].filter(Boolean);
+  const image = `${SITE_URL}/api/og?${imageQuery.join("&")}`;
   // The server doesn't know the visitor's time zone
   const when = hydrated
-    ? `${formatLocalDate(shownDate)} at ${formatLocalTime(shownDate)}`
-    : formatUTCDate(shownDate);
+    ? texts.addTime(
+        texts.formatDateAfter(localDate(shownDate)),
+        formatLocalTime(shownDate)
+      )
+    : texts.formatDateAfter(utcDate(shownDate));
 
   return (
-    <Layout direction={direction} theme={theme}>
+    <Layout path={path} direction={direction} theme={theme}>
       <Head>
         <title>{title}</title>
         <meta name="description" content={description} />
         <meta property="og:type" content="website" />
         <meta property="og:site_name" content="Time Flies" />
         <meta property="og:title" content={label || "Time Flies"} />
+        <meta property="og:locale" content={texts.region} />
+        {LOCALES.filter((other) => other !== locale).map((other) => (
+          <meta
+            key={other}
+            property="og:locale:alternate"
+            content={TEXTS[other].region}
+          />
+        ))}
         <meta property="og:description" content={description} />
-        <meta property="og:url" content={`${SITE_URL}${path}`} />
+        <meta
+          property="og:url"
+          content={SITE_URL + localizePath(path, locale)}
+        />
         <meta property="og:image" content={image} />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
@@ -132,24 +153,26 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
         />
       )}
 
-      <h1
-        className={`text-5xl leading-[1.05] font-bold tracking-tight text-balance break-words sm:text-7xl ${
-          isPreview ? "print:hidden" : ""
-        }`}
-      >
+      <Title className={isPreview ? "print:hidden" : ""}>
         {isSet
-          ? shownLabel || "Time flies"
-          : label || "Time flies. Watch it go."}
-      </h1>
+          ? shownLabel || texts.home.untitled
+          : label || texts.home.title}
+      </Title>
 
       {isSet ? (
         <>
           <p className="mt-4 text-lg sm:text-xl">
-            <span className="font-semibold text-accent">{directionLabel}</span>{" "}
+            <span className="font-semibold text-accent">
+              {texts[direction]}
+            </span>{" "}
             {when}
           </p>
           <p className="text-muted">
-            {formatUTCDate(shownDate)} at {formatUTCTime(shownDate)} UTC
+            {texts.addTime(
+              texts.formatDate(utcDate(shownDate)),
+              formatUTCTime(shownDate)
+            )}{" "}
+            UTC
           </p>
           <div className="mt-6 flex flex-wrap gap-2 print:hidden">
             <button
@@ -161,7 +184,7 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
               aria-expanded={editing}
             >
               <Icon name={editing ? "close" : "edit"} />
-              {editing ? "Cancel" : "Edit"}
+              {editing ? texts.home.cancel : texts.home.edit}
             </button>
             <StoryButton date={shownDate} label={shownLabel} theme={theme} />
             <ShareButtons
@@ -184,8 +207,7 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
       ) : (
         <>
           <p className="mt-4 max-w-xl text-lg text-pretty text-muted sm:text-xl print:hidden">
-            Pick any date and see how much time has passed, or how much is left.
-            Then share the link.
+            {texts.home.intro}
           </p>
           <TimerForm theme={theme} onChange={preview} />
           <ThemePicker theme={theme} onPick={pickTheme} />
@@ -198,7 +220,7 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
               )}
               <p className="mt-2">
                 <span className="font-semibold text-accent">
-                  {directionLabel}
+                  {texts[direction]}
                 </span>{" "}
                 {when}
               </p>
@@ -207,8 +229,10 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
             <>
               <Suggestions now={now} theme={theme} />
               <p className="mt-12 text-lg">
-                <span className="font-semibold text-accent">Since</span> you
-                opened this page
+                <span className="font-semibold text-accent">
+                  {texts.since}
+                </span>{" "}
+                {texts.home.opened}
               </p>
             </>
           )}
@@ -219,10 +243,10 @@ const Home = ({ timestamp, label, isSet, serverNow, ...props }: Props) => {
       {/* On paper the numbers stand still, so say when they were right */}
       {hydrated && (isSet || isPreview) && (
         <p className="mt-6 hidden text-muted print:block">
-          Counted on {formatLocalDate(now)} at {formatLocalTime(now)}
+          {texts.home.countedOn(formatMoment(now, texts))}
           <br />
-          Still counting at {SITE_URL.replace("https://", "")}
-          {timerPath(shownDate)}
+          {texts.home.stillCounting} {SITE_URL.replace("https://", "")}
+          {localizePath(timerPath(shownDate), locale)}
         </p>
       )}
       {isSet && (

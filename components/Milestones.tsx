@@ -1,7 +1,8 @@
 import { Theme } from "@/lib/themes";
 import { nextMilestones, timerPath } from "@/lib/timer";
 import { useHydrated } from "@/lib/useHydrated";
-import { formatLocalDate } from "@/lib/utils";
+import { useTexts } from "@/lib/useTexts";
+import { localDate } from "@/lib/utils";
 import Link from "next/link";
 
 interface Props {
@@ -12,14 +13,15 @@ interface Props {
 }
 
 const Milestones = ({ date, label, now, theme }: Props) => {
+  const texts = useTexts();
   // The dates are in the visitor's time zone
   const hydrated = useHydrated();
-  const milestones = hydrated ? nextMilestones(date, now).slice(0, 4) : [];
+  const milestones = hydrated ? nextMilestones(date, now, texts).slice(0, 4) : [];
   if (milestones.length === 0) return null;
 
   return (
     <section className="mt-14 break-inside-avoid print:mt-10">
-      <h2 className="text-xl font-semibold">Coming up</h2>
+      <h2 className="text-xl font-semibold">{texts.home.milestones}</h2>
       <ul className="mt-3">
         {milestones.map((milestone) => (
           <li key={milestone.title}>
@@ -35,7 +37,7 @@ const Milestones = ({ date, label, now, theme }: Props) => {
                 {milestone.title}
               </span>
               <span className="text-muted">
-                {formatLocalDate(milestone.date)}
+                {texts.formatDate(localDate(milestone.date))}
               </span>
             </Link>
           </li>

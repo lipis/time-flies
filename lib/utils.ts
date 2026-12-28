@@ -1,27 +1,19 @@
-export const MONTHS = [
-  "January",
-  "February",
-  "March",
-  "April",
-  "May",
-  "June",
-  "July",
-  "August",
-  "September",
-  "October",
-  "November",
-  "December",
-];
-
-const MONTHS_SHORT = MONTHS.map((month) => month.slice(0, 3));
+import type { CalendarDate } from "@/locales/en";
+import type { Texts } from "@/locales";
 
 const leadingZero = (n: number) => String(n).padStart(2, "0");
 
-export const formatUTCDate = (date: Date) =>
-  `${MONTHS[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+export const localDate = (date: Date): CalendarDate => ({
+  day: date.getDate(),
+  month: date.getMonth(),
+  year: date.getFullYear(),
+});
 
-export const formatLocalDate = (date: Date) =>
-  `${MONTHS[date.getMonth()]} ${date.getDate()}, ${date.getFullYear()}`;
+export const utcDate = (date: Date): CalendarDate => ({
+  day: date.getUTCDate(),
+  month: date.getUTCMonth(),
+  year: date.getUTCFullYear(),
+});
 
 // Like 2027-03-01, for the command in the Terminal theme
 export const formatISODate = (date: Date) =>
@@ -37,5 +29,17 @@ export const formatUTCTime = (date: Date) =>
 export const formatLocalTime = (date: Date) =>
   `${leadingZero(date.getHours())}:${leadingZero(date.getMinutes())}`;
 
-export const formatShortDate = (date: Date) =>
-  `${MONTHS_SHORT[date.getUTCMonth()]} ${date.getUTCDate()}, ${date.getUTCFullYear()}`;
+// Like "July 8, 1982 at 13:00", in the visitor's time zone
+export const formatMoment = (date: Date, texts: Texts) =>
+  texts.addTime(texts.formatDate(localDate(date)), formatLocalTime(date));
+
+// The two sides of the decimal point. The decimals are cut and not rounded, so
+// that .999 doesn't show as .00 before the whole number changes.
+export const formatNumber = (value: number, decimals: number, texts: Texts) => {
+  const integer = Math.floor(value);
+  const rest = Math.floor((value - integer) * 10 ** decimals);
+  return {
+    whole: integer.toLocaleString(texts.numbers),
+    decimal: `${texts.point}${String(rest).padStart(decimals, "0")}`,
+  };
+};
